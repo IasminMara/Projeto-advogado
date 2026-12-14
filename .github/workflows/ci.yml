@@ -1,0 +1,100 @@
+name: CI — Validacao Backend, SonarCloud e Flutter
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  backend:
+    name: Backend (Spring Boot + MySQL + JaCoCo + SonarCloud)
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: projetoadvogado
+          MYSQL_USER: projetoadvogado
+          MYSQL_PASSWORD: projetoadvogado123
+          MYSQL_ROOT_PASSWORD: root123
+        ports:
+          - 3307:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -u root -proot123"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=15
+
+    steps:
+      - name: Checkout codigo completo (para SonarCloud)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Java 27
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '27'
+          cache: maven
+
+      - name: Cache SonarCloud
+        uses: actions/cache@v4
+        with:
+          path: ~/.sonar/cache
+          key: ${{ runner.os }}-sonar
+          restore-keys: ${{ runner.os }}-sonar
+
+      - name: Executar testes e gerar cobertura JaCoCo
+        working-directory: backend
+        env:
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3307
+          DB_NAME: projetoadvogado
+          DB_USER: projetoadvogado
+          DB_PASSWORD: projetoadvogado123
+        run: chmod +x mvnw && ./mvnw verify
+
+      - name: Enviar analise para SonarCloud
+        working-directory: backend
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION || 'iasminmara' }}
+          SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY || 'IasminMara_Projeto-advogado' }}
+        run: |
+          if [ -z "$SONAR_TOKEN" ]; then
+            echo "SONAR_TOKEN nao configurado em Settings > Secrets > Actions. Pulando envio ao SonarCloud."
+            exit 0
+          fi
+          ./mvnw sonar:sonar \
+            -Dsonar.host.url=https://sonarcloud.io \
+            -Dsonar.organization="$SONAR_ORGANIZATION" \
+            -Dsonar.projectKey="$SONAR_PROJECT_KEY" \
+            -Dsonar.token="$SONAR_TOKEN"
+
+  mobile:
+    name: Mobile (Flutter Analyze + Tests)
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Instalar dependencias
+        working-directory: mobile
+        run: flutter pub get
+
+      - name: Analise estatica (flutter analyze)
+        working-directory: mobile
+        run: flutter analyze --no-fatal-infos
+
+      - name: Executar testes e cobertura (lcov)
+        working-directory: mobile
+        run: flutter test --coverage

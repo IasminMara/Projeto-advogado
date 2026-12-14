@@ -18,6 +18,7 @@ backend/*.log
 mobile/.dart_tool/
 mobile/.flutter-plugins-dependencies
 mobile/build/
+mobile/coverage/
 mobile/.packages
 mobile/.pub-cache/
 mobile/.pub/

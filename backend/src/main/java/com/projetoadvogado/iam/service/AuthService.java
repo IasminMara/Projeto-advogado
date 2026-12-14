@@ -13,6 +13,7 @@ import com.projetoadvogado.iam.repository.EscritorioRepository;
 import com.projetoadvogado.iam.repository.GrupoRepository;
 import com.projetoadvogado.iam.repository.PermissaoRepository;
 import com.projetoadvogado.iam.repository.UsuarioRepository;
+import com.projetoadvogado.financeiro.service.FinanceiroSeedService;
 import com.projetoadvogado.rh.service.RhSeedService;
 import com.projetoadvogado.shared.exception.BusinessException;
 import com.projetoadvogado.shared.exception.ConflictException;
@@ -41,6 +42,7 @@ public class AuthService {
     private final UsuarioRepository usuarioRepository;
     private final PermissionResolverService permissionResolverService;
     private final RhSeedService rhSeedService;
+    private final FinanceiroSeedService financeiroSeedService;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final TransactionTemplate transactionTemplate;
@@ -52,6 +54,7 @@ public class AuthService {
             UsuarioRepository usuarioRepository,
             PermissionResolverService permissionResolverService,
             RhSeedService rhSeedService,
+            FinanceiroSeedService financeiroSeedService,
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
             TransactionTemplate transactionTemplate
@@ -62,6 +65,7 @@ public class AuthService {
         this.usuarioRepository = usuarioRepository;
         this.permissionResolverService = permissionResolverService;
         this.rhSeedService = rhSeedService;
+        this.financeiroSeedService = financeiroSeedService;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.transactionTemplate = transactionTemplate;
@@ -96,6 +100,8 @@ public class AuthService {
 
                 // Semeia tipos de vinculo padrao (CLT, Terceiro PJ, Socio, Estagiario, etc.)
                 rhSeedService.seedDefaultTiposVinculo();
+                // Semeia conta bancaria inicial e plano de contas basico
+                financeiroSeedService.seedDefaults();
 
                 // Semeia grupos padrao do escritorio
                 List<Permissao> todasPermissoes = permissaoRepository.findAll();
