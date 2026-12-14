@@ -1,0 +1,137 @@
+package com.projetoadvogado.processos.controller;
+
+import com.projetoadvogado.processos.domain.Processo;
+import com.projetoadvogado.processos.domain.ProcessoPrazo;
+import com.projetoadvogado.processos.dto.ProcessoDtos.*;
+import com.projetoadvogado.processos.service.ProcessoService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.UUID;
+
+@RestController
+@RequestMapping("/api/v1/processos")
+@Tag(name = "Processos Juridicos", description = "Gestao de processos (CNJ), partes, andamentos e agenda de prazos/audiencias")
+public class ProcessoController {
+
+    private final ProcessoService service;
+
+    public ProcessoController(ProcessoService service) {
+        this.service = service;
+    }
+
+    @GetMapping
+    @PreAuthorize("hasAuthority('PROCESSO:LER')")
+    @Operation(summary = "Listar processos do escritorio (filtros opcionais por status ou clienteId)")
+    public List<ProcessoResponse> listar(
+            @RequestParam(required = false) Processo.Status status,
+            @RequestParam(required = false) UUID clienteId
+    ) {
+        return service.listar(status, clienteId);
+    }
+
+    @GetMapping("/prazos")
+    @PreAuthorize("hasAuthority('PROCESSO:LER')")
+    @Operation(summary = "Listar agenda geral de prazos e audiencias do escritorio")
+    public List<PrazoResponse> listarAgendaPrazos(@RequestParam(required = false) ProcessoPrazo.Status status) {
+        return service.listarAgendaPrazos(status);
+    }
+
+    @PostMapping("/prazos/{prazoId}/concluir")
+    @PreAuthorize("hasAuthority('PROCESSO:EDITAR')")
+    @Operation(summary = "Marcar prazo ou audiencia como concluido")
+    public PrazoResponse concluirPrazo(@PathVariable UUID prazoId) {
+        return service.concluirPrazo(prazoId);
+    }
+
+    @GetMapping("/{id}")
+    @PreAuthorize("hasAuthority('PROCESSO:LER')")
+    @Operation(summary = "Buscar processo por ID (com partes, andamentos e prazos)")
+    public ProcessoResponse buscarPorId(@PathVariable UUID id) {
+        return service.buscarPorId(id);
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAuthority('PROCESSO:CRIAR')")
+    @Operation(summary = "Cadastrar novo processo juridico")
+    public ProcessoResponse criar(@Valid @RequestBody ProcessoRequest request) {
+        return service.criar(request);
+    }
+
+    @PutMapping("/{id}")
+    @PreAuthorize("hasAuthority('PROCESSO:EDITAR')")
+    @Operation(summary = "Atualizar dados do processo")
+    public ProcessoResponse atualizar(@PathVariable UUID id, @Valid @RequestBody ProcessoRequest request) {
+        return service.atualizar(id, request);
+    }
+
+    @PatchMapping("/{id}/status")
+    @PreAuthorize("hasAuthority('PROCESSO:EDITAR')")
+    @Operation(summary = "Atualizar apenas status e/ou fase atual do processo (PATCH)")
+    public ProcessoResponse alterarStatus(
+            @PathVariable UUID id,
+            @RequestParam Processo.Status status,
+            @RequestParam(required = false) String faseAtual
+    ) {
+        return service.alterarStatus(id, status, faseAtual);
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasAuthority('PROCESSO:EXCLUIR')")
+    @Operation(summary = "Arquivar processo (soft delete)")
+    public void arquivar(@PathVariable UUID id) {
+        service.arquivar(id);
+    }
+
+    @GetMapping("/{id}/partes")
+    @PreAuthorize("hasAuthority('PROCESSO:LER')")
+    @Operation(summary = "Listar partes envolvidas no processo")
+    public List<ParteResponse> listarPartes(@PathVariable UUID id) {
+        return service.listarPartes(id);
+    }
+
+    @PostMapping("/{id}/partes")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAuthority('PROCESSO:EDITAR')")
+    @Operation(summary = "Adicionar parte ao processo (Autor, Reu, Testemunha, etc.)")
+    public ParteResponse adicionarParte(@PathVariable UUID id, @Valid @RequestBody ParteRequest request) {
+        return service.adicionarParte(id, request);
+    }
+
+    @GetMapping("/{id}/andamentos")
+    @PreAuthorize("hasAuthority('PROCESSO:LER')")
+    @Operation(summary = "Listar historico de andamentos do processo")
+    public List<AndamentoResponse> listarAndamentos(@PathVariable UUID id) {
+        return service.listarAndamentos(id);
+    }
+
+    @PostMapping("/{id}/andamentos")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAuthority('PROCESSO:EDITAR')")
+    @Operation(summary = "Registrar novo andamento processual")
+    public AndamentoResponse registrarAndamento(@PathVariable UUID id, @Valid @RequestBody AndamentoRequest request) {
+        return service.registrarAndamento(id, request);
+    }
+
+    @GetMapping("/{id}/prazos")
+    @PreAuthorize("hasAuthority('PROCESSO:LER')")
+    @Operation(summary = "Listar prazos e audiencias de um processo")
+    public List<PrazoResponse> listarPrazos(@PathVariable UUID id) {
+        return service.listarPrazosDoProcesso(id);
+    }
+
+    @PostMapping("/{id}/prazos")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAuthority('PROCESSO:EDITAR')")
+    @Operation(summary = "Agendar prazo fatal, audiencia ou protocolo no processo")
+    public PrazoResponse criarPrazo(@PathVariable UUID id, @Valid @RequestBody PrazoRequest request) {
+        return service.criarPrazo(id, request);
+    }
+}

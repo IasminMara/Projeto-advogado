@@ -64,4 +64,19 @@ public class UsuarioController {
     ) {
         return usuarioService.definirPermissaoOverride(id, request);
     }
+
+    @PatchMapping("/{id}/ativo")
+    @PreAuthorize("hasAuthority('USUARIO:DESATIVAR')")
+    @Operation(summary = "Ativar ou desativar usuario parcialmente (PATCH)")
+    public UsuarioResponse alterarAtivo(@PathVariable UUID id, @RequestParam boolean ativo) {
+        return usuarioService.alterarAtivo(id, ativo);
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasAuthority('USUARIO:DESATIVAR')")
+    @Operation(summary = "Remover usuario do escritorio (soft delete)")
+    public void remover(@PathVariable UUID id) {
+        usuarioService.remover(id);
+    }
 }

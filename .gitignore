@@ -12,6 +12,7 @@ Thumbs.db
 
 # Backend (Java / Maven)
 backend/target/
+backend/.sonar/
 backend/*.log
 
 # Mobile (Flutter / Dart)

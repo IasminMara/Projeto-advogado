@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -129,6 +130,23 @@ public class ContratoService {
         return parcelaRepository.findAllByContratoIdOrderByNumeroParcelaAsc(contratoId).stream()
                 .map(this::toParcelaResponse)
                 .toList();
+    }
+
+    @Transactional
+    public ContratoResponse alterarStatus(UUID id, Contrato.Status status) {
+        Contrato contrato = contratoRepository.findByIdAndDeletedAtIsNull(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Contrato nao encontrado."));
+        contrato.setStatus(status);
+        return toResponse(contratoRepository.save(contrato), List.of());
+    }
+
+    @Transactional
+    public void remover(UUID id) {
+        Contrato contrato = contratoRepository.findByIdAndDeletedAtIsNull(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Contrato nao encontrado."));
+        contrato.setStatus(Contrato.Status.CANCELADO);
+        contrato.setDeletedAt(Instant.now());
+        contratoRepository.save(contrato);
     }
 
     private void applyFields(Contrato c, ContratoRequest req, String numero) {

@@ -48,6 +48,13 @@ public class ContasPagarController {
         return service.criar(request);
     }
 
+    @PutMapping("/{id}")
+    @PreAuthorize("hasAuthority('CONTAS_PAGAR:LANCAR')")
+    @Operation(summary = "Atualizar conta a pagar em aberto")
+    public ContaPagarResponse atualizar(@PathVariable UUID id, @Valid @RequestBody ContaPagarRequest request) {
+        return service.atualizar(id, request);
+    }
+
     @PostMapping("/{id}/baixar")
     @PreAuthorize("hasAuthority('CONTAS_PAGAR:BAIXAR')")
     @Operation(summary = "Registrar pagamento (baixa) — debita conta bancaria e lanca SAIDA no fluxo de caixa")
@@ -55,10 +62,18 @@ public class ContasPagarController {
         return service.baixar(id, request);
     }
 
-    @PostMapping("/{id}/cancelar")
+    @RequestMapping(value = "/{id}/cancelar", method = {RequestMethod.POST, RequestMethod.PATCH})
     @PreAuthorize("hasAuthority('CONTAS_PAGAR:LANCAR')")
-    @Operation(summary = "Cancelar conta a pagar em aberto")
+    @Operation(summary = "Cancelar conta a pagar em aberto (PATCH/POST)")
     public ContaPagarResponse cancelar(@PathVariable UUID id) {
         return service.cancelar(id);
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasAuthority('CONTAS_PAGAR:LANCAR')")
+    @Operation(summary = "Remover conta a pagar em aberto (soft delete)")
+    public void remover(@PathVariable UUID id) {
+        service.remover(id);
     }
 }

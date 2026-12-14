@@ -23,6 +23,8 @@ class _HomeScreenState extends State<HomeScreen> {
   List<dynamic> _categoriasDespesa = [];
   List<dynamic> _contasPagar = [];
   Map<String, dynamic>? _fluxoCaixa;
+  List<dynamic> _processos = [];
+  List<dynamic> _prazosPendentes = [];
   bool _loading = true;
   String? _error;
 
@@ -48,6 +50,8 @@ class _HomeScreenState extends State<HomeScreen> {
         widget.api.listarCategorias(tipo: 'DESPESA'),
         widget.api.listarContasPagar(),
         widget.api.obterFluxoCaixa(),
+        widget.api.listarProcessos(),
+        widget.api.listarPrazosPendentes(),
       ]);
       setState(() {
         _funcionarios = results[0] as List<dynamic>;
@@ -59,6 +63,8 @@ class _HomeScreenState extends State<HomeScreen> {
         _categoriasDespesa = results[6] as List<dynamic>;
         _contasPagar = results[7] as List<dynamic>;
         _fluxoCaixa = results[8] as Map<String, dynamic>;
+        _processos = results[9] as List<dynamic>;
+        _prazosPendentes = results[10] as List<dynamic>;
       });
     } catch (e) {
       setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
@@ -374,6 +380,145 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  Future<void> _abrirDialogNovoProcesso() async {
+    if (_clientes.isEmpty) {
+      _mostrarErro('Cadastre pelo menos um cliente antes de criar um processo.');
+      return;
+    }
+    final cnjCtrl = TextEditingController();
+    final tituloCtrl = TextEditingController();
+    final tribunalCtrl = TextEditingController(text: 'TJPR');
+    final comarcaCtrl = TextEditingController(text: 'Curitiba');
+    final ufCtrl = TextEditingController(text: 'PR');
+    String selectedClienteId = _clientes.first['id'] as String;
+    String areaDireito = 'CIVEL';
+
+    final created = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Novo Processo Juridico'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DropdownButtonFormField<String>(
+                  initialValue: selectedClienteId,
+                  decoration: const InputDecoration(labelText: 'Cliente'),
+                  items: _clientes
+                      .map((c) => DropdownMenuItem<String>(
+                            value: c['id'] as String,
+                            child: Text(c['nomeRazaoSocial'] as String),
+                          ))
+                      .toList(),
+                  onChanged: (v) {
+                    if (v != null) setDialogState(() => selectedClienteId = v);
+                  },
+                ),
+                TextField(controller: cnjCtrl, decoration: const InputDecoration(labelText: 'Numero CNJ')),
+                TextField(controller: tituloCtrl, decoration: const InputDecoration(labelText: 'Titulo da Acao')),
+                DropdownButtonFormField<String>(
+                  initialValue: areaDireito,
+                  decoration: const InputDecoration(labelText: 'Area do Direito'),
+                  items: const [
+                    DropdownMenuItem(value: 'CIVEL', child: Text('Civel')),
+                    DropdownMenuItem(value: 'TRABALHISTA', child: Text('Trabalhista')),
+                    DropdownMenuItem(value: 'TRIBUTARIO', child: Text('Tributario')),
+                    DropdownMenuItem(value: 'EMPRESARIAL', child: Text('Empresarial')),
+                    DropdownMenuItem(value: 'PENAL', child: Text('Penal')),
+                    DropdownMenuItem(value: 'FAMILIA', child: Text('Familia')),
+                    DropdownMenuItem(value: 'PREVIDENCIARIO', child: Text('Previdenciario')),
+                  ],
+                  onChanged: (v) {
+                    if (v != null) setDialogState(() => areaDireito = v);
+                  },
+                ),
+                TextField(controller: tribunalCtrl, decoration: const InputDecoration(labelText: 'Tribunal (ex: TJPR)')),
+                TextField(controller: comarcaCtrl, decoration: const InputDecoration(labelText: 'Comarca')),
+                TextField(controller: ufCtrl, decoration: const InputDecoration(labelText: 'UF (2 letras)')),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
+            FilledButton(
+              onPressed: () async {
+                try {
+                  await widget.api.criarProcesso(
+                    numeroCnj: cnjCtrl.text.trim(),
+                    titulo: tituloCtrl.text.trim(),
+                    clienteId: selectedClienteId,
+                    areaDireito: areaDireito,
+                    tribunal: tribunalCtrl.text.trim(),
+                    comarca: comarcaCtrl.text.trim(),
+                    uf: ufCtrl.text.trim(),
+                  );
+                  if (ctx.mounted) Navigator.pop(ctx, true);
+                } catch (e) {
+                  _mostrarErro(e);
+                }
+              },
+              child: const Text('Salvar'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (created == true) await _carregarDados();
+  }
+
+  Widget _buildProcessosTab() {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        if (_prazosPendentes.isNotEmpty) ...[
+          Text('Prazos e Audiencias Pendentes (${_prazosPendentes.length})',
+              style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 8),
+          ..._prazosPendentes.map((pr) => Card(
+                child: ListTile(
+                  leading: const Icon(Icons.event_note),
+                  title: Text('${pr['tipo']} — ${pr['titulo']}'),
+                  subtitle: Text('${pr['numeroCnj']} • Limite: ${pr['dataLimite']}'),
+                  trailing: FilledButton.tonal(
+                    onPressed: () async {
+                      try {
+                        await widget.api.concluirPrazo(pr['id'] as String);
+                        await _carregarDados();
+                      } catch (e) {
+                        _mostrarErro(e);
+                      }
+                    },
+                    child: const Text('Concluir'),
+                  ),
+                ),
+              )),
+          const SizedBox(height: 16),
+        ],
+        Text('Processos (${_processos.length})', style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 8),
+        if (_processos.isEmpty)
+          const Card(
+            child: Padding(
+              padding: EdgeInsets.all(16),
+              child: Text('Nenhum processo cadastrado ainda. Toque em "+ Processo".'),
+            ),
+          )
+        else
+          ..._processos.map((p) => Card(
+                child: ListTile(
+                  leading: const Icon(Icons.gavel),
+                  title: Text('${p['numeroCnj']} — ${p['titulo']}'),
+                  subtitle: Text(
+                    '${p['clienteNome']} • ${p['areaDireito']} • ${p['tribunal'] ?? ''} ${p['uf'] ?? ''}',
+                  ),
+                  trailing: Chip(label: Text('${p['status']}')),
+                ),
+              )),
+      ],
+    );
+  }
+
   Widget _buildFinanceiroTab() {
     final fc = _fluxoCaixa;
     return ListView(
@@ -533,13 +678,14 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final escritorio = widget.session['escritorio'] as Map<String, dynamic>;
-    final fabLabels = ['Funcionario', 'Cliente', 'Contrato', 'Conta'];
-    final fabIcons = [Icons.person_add, Icons.group_add, Icons.note_add, Icons.payments];
+    final fabLabels = ['Funcionario', 'Cliente', 'Contrato', 'Conta', 'Processo'];
+    final fabIcons = [Icons.person_add, Icons.group_add, Icons.note_add, Icons.payments, Icons.gavel];
     final fabActions = [
       _abrirDialogNovoFuncionario,
       _abrirDialogNovoCliente,
       _abrirDialogNovoContrato,
       _abrirDialogNovaContaPagar,
+      _abrirDialogNovoProcesso,
     ];
 
     return Scaffold(
@@ -571,13 +717,14 @@ class _HomeScreenState extends State<HomeScreen> {
           NavigationDestination(icon: Icon(Icons.people_outline), selectedIcon: Icon(Icons.people), label: 'Clientes'),
           NavigationDestination(icon: Icon(Icons.description_outlined), selectedIcon: Icon(Icons.description), label: 'Contratos'),
           NavigationDestination(icon: Icon(Icons.account_balance_wallet_outlined), selectedIcon: Icon(Icons.account_balance_wallet), label: 'Financeiro'),
+          NavigationDestination(icon: Icon(Icons.gavel_outlined), selectedIcon: Icon(Icons.gavel), label: 'Processos'),
         ],
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
               ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_error!)))
-              : [_buildEquipeTab(), _buildClientesTab(), _buildContratosTab(), _buildFinanceiroTab()][_tabIndex],
+              : [_buildEquipeTab(), _buildClientesTab(), _buildContratosTab(), _buildFinanceiroTab(), _buildProcessosTab()][_tabIndex],
     );
   }
 }

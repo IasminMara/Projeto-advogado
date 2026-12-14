@@ -54,6 +54,13 @@ public class ClienteController {
         return clienteService.atualizar(id, request);
     }
 
+    @PatchMapping("/{id}/status")
+    @PreAuthorize("hasAuthority('CLIENTE:GERENCIAR')")
+    @Operation(summary = "Alterar apenas o status do cliente (PATCH)")
+    public ClienteResponse alterarStatus(@PathVariable UUID id, @RequestParam Cliente.Status status) {
+        return clienteService.alterarStatus(id, status);
+    }
+
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PreAuthorize("hasAuthority('CLIENTE:GERENCIAR')")

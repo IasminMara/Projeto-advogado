@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -67,6 +68,24 @@ public class ContasPagarService {
 
     @Transactional
     public ContaPagarResponse criar(ContaPagarRequest req) {
+        ContaPagar cp = new ContaPagar();
+        applyFields(cp, req);
+        cp.setStatus(ContaPagar.Status.PENDENTE);
+        return toResponse(contaPagarRepository.save(cp));
+    }
+
+    @Transactional
+    public ContaPagarResponse atualizar(UUID id, ContaPagarRequest req) {
+        ContaPagar cp = contaPagarRepository.findByIdAndDeletedAtIsNull(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Conta a pagar nao encontrada."));
+        if (cp.getStatus() == ContaPagar.Status.PAGO) {
+            throw new BusinessException("Nao e possivel editar uma conta a pagar ja liquidada.");
+        }
+        applyFields(cp, req);
+        return toResponse(contaPagarRepository.save(cp));
+    }
+
+    private void applyFields(ContaPagar cp, ContaPagarRequest req) {
         CategoriaFinanceira cat = categoriaRepository.findById(req.categoriaId())
                 .orElseThrow(() -> new ResourceNotFoundException("Categoria financeira nao encontrada."));
         Fornecedor forn = req.fornecedorId() != null
@@ -87,7 +106,6 @@ public class ContasPagarService {
                 : null;
 
         LocalDate hoje = LocalDate.now();
-        ContaPagar cp = new ContaPagar();
         cp.setFornecedor(forn);
         cp.setFuncionario(func);
         cp.setContrato(ctr);
@@ -99,10 +117,7 @@ public class ContasPagarService {
         cp.setDataEmissao(req.dataEmissao() != null ? req.dataEmissao() : hoje);
         cp.setDataCompetencia(req.dataCompetencia() != null ? req.dataCompetencia() : req.dataVencimento());
         cp.setDataVencimento(req.dataVencimento());
-        cp.setStatus(ContaPagar.Status.PENDENTE);
         cp.setObservacoes(req.observacoes());
-
-        return toResponse(contaPagarRepository.save(cp));
     }
 
     /**
@@ -167,6 +182,18 @@ public class ContasPagarService {
         }
         cp.setStatus(ContaPagar.Status.CANCELADO);
         return toResponse(contaPagarRepository.save(cp));
+    }
+
+    @Transactional
+    public void remover(UUID id) {
+        ContaPagar cp = contaPagarRepository.findByIdAndDeletedAtIsNull(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Conta a pagar nao encontrada."));
+        if (cp.getStatus() == ContaPagar.Status.PAGO) {
+            throw new BusinessException("Nao e possivel remover uma conta ja paga.");
+        }
+        cp.setStatus(ContaPagar.Status.CANCELADO);
+        cp.setDeletedAt(Instant.now());
+        contaPagarRepository.save(cp);
     }
 
     private ContaPagarResponse toResponse(ContaPagar cp) {
