@@ -1,0 +1,75 @@
+package com.projetoadvogado.contratos.controller;
+
+import com.projetoadvogado.contratos.dto.ContratoDtos.ContratoRequest;
+import com.projetoadvogado.contratos.dto.ContratoDtos.ContratoResponse;
+import com.projetoadvogado.contratos.dto.ContratoDtos.GerarParcelasRequest;
+import com.projetoadvogado.contratos.dto.ContratoDtos.ParcelaResponse;
+import com.projetoadvogado.contratos.service.ContratoService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.UUID;
+
+@RestController
+@RequestMapping("/api/v1/contratos")
+@Tag(name = "Contratos", description = "Gestao de contratos de honorarios, terceiros e parcelas")
+public class ContratoController {
+
+    private final ContratoService contratoService;
+
+    public ContratoController(ContratoService contratoService) {
+        this.contratoService = contratoService;
+    }
+
+    @GetMapping
+    @PreAuthorize("hasAuthority('CONTRATO:LER')")
+    @Operation(summary = "Listar contratos do escritorio (filtro opcional por clienteId)")
+    public List<ContratoResponse> listar(@RequestParam(required = false) UUID clienteId) {
+        return contratoService.listar(clienteId);
+    }
+
+    @GetMapping("/{id}")
+    @PreAuthorize("hasAuthority('CONTRATO:LER')")
+    @Operation(summary = "Buscar contrato por ID (incluindo parcelas)")
+    public ContratoResponse buscarPorId(@PathVariable UUID id) {
+        return contratoService.buscarPorId(id);
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAuthority('CONTRATO:GERENCIAR')")
+    @Operation(summary = "Criar novo contrato")
+    public ContratoResponse criar(@Valid @RequestBody ContratoRequest request) {
+        return contratoService.criar(request);
+    }
+
+    @PutMapping("/{id}")
+    @PreAuthorize("hasAuthority('CONTRATO:GERENCIAR')")
+    @Operation(summary = "Atualizar contrato")
+    public ContratoResponse atualizar(@PathVariable UUID id, @Valid @RequestBody ContratoRequest request) {
+        return contratoService.atualizar(id, request);
+    }
+
+    @PostMapping("/{id}/parcelas/gerar")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAuthority('CONTRATO:GERENCIAR')")
+    @Operation(summary = "Gerar N parcelas mensais automaticamente a partir do valor total do contrato")
+    public List<ParcelaResponse> gerarParcelas(
+            @PathVariable UUID id,
+            @Valid @RequestBody GerarParcelasRequest request
+    ) {
+        return contratoService.gerarParcelas(id, request);
+    }
+
+    @GetMapping("/{id}/parcelas")
+    @PreAuthorize("hasAuthority('CONTRATO:LER')")
+    @Operation(summary = "Listar parcelas de um contrato")
+    public List<ParcelaResponse> listarParcelas(@PathVariable UUID id) {
+        return contratoService.listarParcelas(id);
+    }
+}

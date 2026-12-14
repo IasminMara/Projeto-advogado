@@ -56,14 +56,10 @@ class ProjetoAdvogadoApiClient {
     return data;
   }
 
-  Future<List<dynamic>> listarFuncionarios() async =>
-      await _getList('/api/v1/rh/funcionarios');
-
-  Future<List<dynamic>> listarTiposVinculo() async =>
-      await _getList('/api/v1/rh/tipos-vinculo');
-
-  Future<List<dynamic>> listarGrupos() async =>
-      await _getList('/api/v1/grupos');
+  // --- Fase 1: RH & Grupos ---
+  Future<List<dynamic>> listarFuncionarios() async => _getList('/api/v1/rh/funcionarios');
+  Future<List<dynamic>> listarTiposVinculo() async => _getList('/api/v1/rh/tipos-vinculo');
+  Future<List<dynamic>> listarGrupos() async => _getList('/api/v1/grupos');
 
   Future<Map<String, dynamic>> criarFuncionario({
     required String tipoVinculoId,
@@ -74,7 +70,7 @@ class ProjetoAdvogadoApiClient {
     String? oabUf,
     double remuneracaoBase = 0,
   }) async {
-    return await _post('/api/v1/rh/funcionarios', {
+    return _post('/api/v1/rh/funcionarios', {
       'tipoVinculoId': tipoVinculoId,
       'nomeCompleto': nomeCompleto,
       'cpfCnpj': cpfCnpj,
@@ -83,6 +79,68 @@ class ProjetoAdvogadoApiClient {
       if (oabUf != null && oabUf.isNotEmpty) 'oabUf': oabUf,
       'remuneracaoBase': remuneracaoBase,
     });
+  }
+
+  // --- Fase 2: Clientes & Contratos ---
+  Future<List<dynamic>> listarClientes() async => _getList('/api/v1/clientes');
+
+  Future<Map<String, dynamic>> criarCliente({
+    required String tipoPessoa,
+    required String nomeRazaoSocial,
+    required String cpfCnpj,
+    String? email,
+    String? telefone,
+  }) async {
+    return _post('/api/v1/clientes', {
+      'tipoPessoa': tipoPessoa,
+      'nomeRazaoSocial': nomeRazaoSocial,
+      'cpfCnpj': cpfCnpj,
+      if (email != null && email.isNotEmpty) 'email': email,
+      if (telefone != null && telefone.isNotEmpty) 'telefone': telefone,
+    });
+  }
+
+  Future<List<dynamic>> listarContratos() async => _getList('/api/v1/contratos');
+
+  Future<Map<String, dynamic>> criarContrato({
+    required String numeroContrato,
+    required String tipoContrato,
+    String? clienteId,
+    required String titulo,
+    required String modalidadeCobranca,
+    required double valorTotal,
+    required String dataInicio,
+  }) async {
+    return _post('/api/v1/contratos', {
+      'numeroContrato': numeroContrato,
+      'tipoContrato': tipoContrato,
+      if (clienteId != null && clienteId.isNotEmpty) 'clienteId': clienteId,
+      'titulo': titulo,
+      'modalidadeCobranca': modalidadeCobranca,
+      'valorTotal': valorTotal,
+      'dataInicio': dataInicio,
+    });
+  }
+
+  Future<List<dynamic>> gerarParcelas({
+    required String contratoId,
+    required int quantidadeParcelas,
+    required String primeiroVencimento,
+  }) async {
+    final res = await http.post(
+      Uri.parse('$baseUrl/api/v1/contratos/$contratoId/parcelas/gerar'),
+      headers: _headers,
+      body: jsonEncode({
+        'quantidadeParcelas': quantidadeParcelas,
+        'primeiroVencimento': primeiroVencimento,
+      }),
+    );
+    final decoded = res.body.isNotEmpty ? jsonDecode(res.body) : [];
+    if (res.statusCode >= 200 && res.statusCode < 300) {
+      return decoded as List<dynamic>;
+    }
+    final detail = decoded is Map ? (decoded['detail'] ?? decoded['title'] ?? res.body) : res.body;
+    throw Exception('Erro ${res.statusCode}: $detail');
   }
 
   Future<Map<String, dynamic>> _post(String path, Map<String, dynamic> body) async {

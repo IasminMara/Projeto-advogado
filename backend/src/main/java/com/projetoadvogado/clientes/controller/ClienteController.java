@@ -1,0 +1,64 @@
+package com.projetoadvogado.clientes.controller;
+
+import com.projetoadvogado.clientes.domain.Cliente;
+import com.projetoadvogado.clientes.dto.ClienteDtos.ClienteRequest;
+import com.projetoadvogado.clientes.dto.ClienteDtos.ClienteResponse;
+import com.projetoadvogado.clientes.service.ClienteService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.UUID;
+
+@RestController
+@RequestMapping("/api/v1/clientes")
+@Tag(name = "Clientes", description = "Cadastro de clientes PF e PJ do escritorio")
+public class ClienteController {
+
+    private final ClienteService clienteService;
+
+    public ClienteController(ClienteService clienteService) {
+        this.clienteService = clienteService;
+    }
+
+    @GetMapping
+    @PreAuthorize("hasAuthority('CLIENTE:LER')")
+    @Operation(summary = "Listar clientes do escritorio")
+    public List<ClienteResponse> listar(@RequestParam(required = false) Cliente.Status status) {
+        return clienteService.listar(status);
+    }
+
+    @GetMapping("/{id}")
+    @PreAuthorize("hasAuthority('CLIENTE:LER')")
+    @Operation(summary = "Buscar cliente por ID")
+    public ClienteResponse buscarPorId(@PathVariable UUID id) {
+        return clienteService.buscarPorId(id);
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAuthority('CLIENTE:GERENCIAR')")
+    @Operation(summary = "Cadastrar novo cliente (PF ou PJ)")
+    public ClienteResponse criar(@Valid @RequestBody ClienteRequest request) {
+        return clienteService.criar(request);
+    }
+
+    @PutMapping("/{id}")
+    @PreAuthorize("hasAuthority('CLIENTE:GERENCIAR')")
+    @Operation(summary = "Atualizar dados do cliente")
+    public ClienteResponse atualizar(@PathVariable UUID id, @Valid @RequestBody ClienteRequest request) {
+        return clienteService.atualizar(id, request);
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasAuthority('CLIENTE:GERENCIAR')")
+    @Operation(summary = "Inativar/remover cliente (soft delete)")
+    public void remover(@PathVariable UUID id) {
+        clienteService.remover(id);
+    }
+}

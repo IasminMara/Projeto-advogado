@@ -1,0 +1,190 @@
+package com.projetoadvogado.contratos.service;
+
+import com.projetoadvogado.clientes.domain.Cliente;
+import com.projetoadvogado.clientes.repository.ClienteRepository;
+import com.projetoadvogado.contratos.domain.Contrato;
+import com.projetoadvogado.contratos.domain.ContratoParcela;
+import com.projetoadvogado.contratos.dto.ContratoDtos.ContratoRequest;
+import com.projetoadvogado.contratos.dto.ContratoDtos.ContratoResponse;
+import com.projetoadvogado.contratos.dto.ContratoDtos.GerarParcelasRequest;
+import com.projetoadvogado.contratos.dto.ContratoDtos.ParcelaResponse;
+import com.projetoadvogado.contratos.repository.ContratoParcelaRepository;
+import com.projetoadvogado.contratos.repository.ContratoRepository;
+import com.projetoadvogado.rh.domain.Funcionario;
+import com.projetoadvogado.rh.repository.FuncionarioRepository;
+import com.projetoadvogado.shared.exception.BusinessException;
+import com.projetoadvogado.shared.exception.ConflictException;
+import com.projetoadvogado.shared.exception.ResourceNotFoundException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+@Service
+public class ContratoService {
+
+    private final ContratoRepository contratoRepository;
+    private final ContratoParcelaRepository parcelaRepository;
+    private final ClienteRepository clienteRepository;
+    private final FuncionarioRepository funcionarioRepository;
+
+    public ContratoService(
+            ContratoRepository contratoRepository,
+            ContratoParcelaRepository parcelaRepository,
+            ClienteRepository clienteRepository,
+            FuncionarioRepository funcionarioRepository
+    ) {
+        this.contratoRepository = contratoRepository;
+        this.parcelaRepository = parcelaRepository;
+        this.clienteRepository = clienteRepository;
+        this.funcionarioRepository = funcionarioRepository;
+    }
+
+    @Transactional(readOnly = true)
+    public List<ContratoResponse> listar(UUID clienteId) {
+        List<Contrato> contratos = clienteId != null
+                ? contratoRepository.findAllByClienteIdAndDeletedAtIsNullOrderByDataInicioDesc(clienteId)
+                : contratoRepository.findAllByDeletedAtIsNullOrderByDataInicioDesc();
+        return contratos.stream().map(c -> toResponse(c, List.of())).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public ContratoResponse buscarPorId(UUID id) {
+        Contrato c = contratoRepository.findByIdAndDeletedAtIsNull(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Contrato nao encontrado."));
+        List<ParcelaResponse> parcelas = parcelaRepository.findAllByContratoIdOrderByNumeroParcelaAsc(c.getId())
+                .stream().map(this::toParcelaResponse).toList();
+        return toResponse(c, parcelas);
+    }
+
+    @Transactional
+    public ContratoResponse criar(ContratoRequest req) {
+        String numero = req.numeroContrato().trim();
+        if (contratoRepository.existsByNumeroContratoIgnoreCaseAndDeletedAtIsNull(numero)) {
+            throw new ConflictException("Ja existe um contrato com o numero " + numero);
+        }
+        Contrato contrato = new Contrato();
+        applyFields(contrato, req, numero);
+        Contrato salvo = contratoRepository.save(contrato);
+        return toResponse(salvo, List.of());
+    }
+
+    @Transactional
+    public ContratoResponse atualizar(UUID id, ContratoRequest req) {
+        Contrato contrato = contratoRepository.findByIdAndDeletedAtIsNull(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Contrato nao encontrado."));
+        applyFields(contrato, req, req.numeroContrato().trim());
+        Contrato salvo = contratoRepository.save(contrato);
+        List<ParcelaResponse> parcelas = parcelaRepository.findAllByContratoIdOrderByNumeroParcelaAsc(salvo.getId())
+                .stream().map(this::toParcelaResponse).toList();
+        return toResponse(salvo, parcelas);
+    }
+
+    /**
+     * Divide o valorTotal do contrato em N parcelas mensais.
+     * Eventual diferenca de arredondamento de centavos e ajustada na ultima parcela.
+     */
+    @Transactional
+    public List<ParcelaResponse> gerarParcelas(UUID contratoId, GerarParcelasRequest req) {
+        Contrato contrato = contratoRepository.findByIdAndDeletedAtIsNull(contratoId)
+                .orElseThrow(() -> new ResourceNotFoundException("Contrato nao encontrado."));
+
+        if (parcelaRepository.existsByContratoId(contrato.getId())) {
+            throw new ConflictException("Este contrato ja possui parcelas geradas.");
+        }
+        if (contrato.getValorTotal() == null || contrato.getValorTotal().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new BusinessException("Informe um valorTotal maior que zero no contrato antes de gerar parcelas.");
+        }
+
+        int n = req.quantidadeParcelas();
+        BigDecimal valorTotal = contrato.getValorTotal();
+        BigDecimal valorBase = valorTotal.divide(BigDecimal.valueOf(n), 2, RoundingMode.DOWN);
+        BigDecimal diferencaCentavos = valorTotal.subtract(valorBase.multiply(BigDecimal.valueOf(n)));
+
+        List<ContratoParcela> novas = new ArrayList<>(n);
+        for (int i = 1; i <= n; i++) {
+            ContratoParcela p = new ContratoParcela();
+            p.setContrato(contrato);
+            p.setNumeroParcela(i);
+            p.setDataVencimento(req.primeiroVencimento().plusMonths(i - 1L));
+            p.setValor(i == n ? valorBase.add(diferencaCentavos) : valorBase);
+            p.setStatus(ContratoParcela.Status.PREVISTA);
+            novas.add(p);
+        }
+
+        return parcelaRepository.saveAll(novas).stream()
+                .map(this::toParcelaResponse)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<ParcelaResponse> listarParcelas(UUID contratoId) {
+        if (contratoRepository.findByIdAndDeletedAtIsNull(contratoId).isEmpty()) {
+            throw new ResourceNotFoundException("Contrato nao encontrado.");
+        }
+        return parcelaRepository.findAllByContratoIdOrderByNumeroParcelaAsc(contratoId).stream()
+                .map(this::toParcelaResponse)
+                .toList();
+    }
+
+    private void applyFields(Contrato c, ContratoRequest req, String numero) {
+        if (req.tipoContrato() == Contrato.TipoContrato.HONORARIOS_CLIENTE && req.clienteId() == null) {
+            throw new BusinessException("Contratos de HONORARIOS_CLIENTE exigem um clienteId vinculado.");
+        }
+
+        Cliente cliente = req.clienteId() != null
+                ? clienteRepository.findByIdAndDeletedAtIsNull(req.clienteId())
+                .orElseThrow(() -> new ResourceNotFoundException("Cliente nao encontrado neste escritorio."))
+                : null;
+        Funcionario funcionario = req.funcionarioId() != null
+                ? funcionarioRepository.findByIdAndDeletedAtIsNull(req.funcionarioId())
+                .orElseThrow(() -> new ResourceNotFoundException("Funcionario nao encontrado neste escritorio."))
+                : null;
+
+        c.setNumeroContrato(numero);
+        c.setTipoContrato(req.tipoContrato());
+        c.setCliente(cliente);
+        c.setFuncionario(funcionario);
+        c.setTitulo(req.titulo().trim());
+        c.setObjeto(req.objeto());
+        c.setModalidadeCobranca(req.modalidadeCobranca());
+        c.setValorTotal(req.valorTotal() != null ? req.valorTotal() : BigDecimal.ZERO);
+        c.setPercentualExito(req.percentualExito());
+        c.setDataInicio(req.dataInicio());
+        c.setDataFim(req.dataFim());
+        c.setRenovacaoAutomatica(Boolean.TRUE.equals(req.renovacaoAutomatica()));
+        c.setStatus(req.status() != null ? req.status() : Contrato.Status.ATIVO);
+        c.setObservacoes(req.observacoes());
+    }
+
+    private ParcelaResponse toParcelaResponse(ContratoParcela p) {
+        return new ParcelaResponse(p.getId(), p.getNumeroParcela(), p.getDataVencimento(), p.getValor(), p.getStatus());
+    }
+
+    private ContratoResponse toResponse(Contrato c, List<ParcelaResponse> parcelas) {
+        return new ContratoResponse(
+                c.getId(),
+                c.getNumeroContrato(),
+                c.getTipoContrato(),
+                c.getCliente() != null ? c.getCliente().getId() : null,
+                c.getCliente() != null ? c.getCliente().getNomeRazaoSocial() : null,
+                c.getFuncionario() != null ? c.getFuncionario().getId() : null,
+                c.getFuncionario() != null ? c.getFuncionario().getNomeCompleto() : null,
+                c.getTitulo(),
+                c.getObjeto(),
+                c.getModalidadeCobranca(),
+                c.getValorTotal(),
+                c.getPercentualExito(),
+                c.getDataInicio(),
+                c.getDataFim(),
+                c.isRenovacaoAutomatica(),
+                c.getStatus(),
+                c.getObservacoes(),
+                parcelas
+        );
+    }
+}

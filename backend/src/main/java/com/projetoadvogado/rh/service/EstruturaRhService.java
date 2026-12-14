@@ -46,8 +46,8 @@ public class EstruturaRhService {
         TipoVinculo tv = new TipoVinculo();
         tv.setCodigo(codigo);
         tv.setNome(req.nome().trim());
-        tv.setGeraFolhaClt(req.geraFolhaClt());
-        tv.setExigeNf(req.exigeNf());
+        tv.setGeraFolhaClt(Boolean.TRUE.equals(req.geraFolhaClt()));
+        tv.setExigeNf(Boolean.TRUE.equals(req.exigeNf()));
         return toResponse(tipoVinculoRepository.save(tv));
     }
 

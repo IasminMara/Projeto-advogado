@@ -16,8 +16,8 @@ public final class RhDtos {
     public record TipoVinculoRequest(
             @NotBlank @Size(max = 40) String codigo,
             @NotBlank @Size(max = 100) String nome,
-            boolean geraFolhaClt,
-            boolean exigeNf
+            Boolean geraFolhaClt,
+            Boolean exigeNf
     ) {
     }
 
