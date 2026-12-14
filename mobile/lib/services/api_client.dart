@@ -1,0 +1,111 @@
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+
+/// Cliente HTTP simples para conectar o app Flutter na API Spring Boot.
+class LexFlowApiClient {
+  LexFlowApiClient({String? baseUrl}) : baseUrl = baseUrl ?? _defaultBaseUrl();
+
+  final String baseUrl;
+  String? _token;
+
+  static String _defaultBaseUrl() {
+    if (kIsWeb) return 'http://localhost:8080';
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      // No emulador Android, 10.0.2.2 aponta para o localhost do seu PC
+      return 'http://10.0.2.2:8080';
+    }
+    return 'http://localhost:8080';
+  }
+
+  void setToken(String? token) => _token = token;
+  bool get isAuthenticated => _token != null && _token!.isNotEmpty;
+
+  Map<String, String> get _headers => {
+        'Content-Type': 'application/json',
+        if (_token != null) 'Authorization': 'Bearer $_token',
+      };
+
+  Future<Map<String, dynamic>> registerEscritorio({
+    required String razaoSocial,
+    required String cnpj,
+    required String adminNome,
+    required String adminEmail,
+    required String adminSenha,
+  }) async {
+    final data = await _post('/api/v1/auth/register', {
+      'razaoSocial': razaoSocial,
+      'cnpj': cnpj,
+      'adminNome': adminNome,
+      'adminEmail': adminEmail,
+      'adminSenha': adminSenha,
+    });
+    _token = data['accessToken'] as String;
+    return data;
+  }
+
+  Future<Map<String, dynamic>> login({
+    required String email,
+    required String senha,
+  }) async {
+    final data = await _post('/api/v1/auth/login', {
+      'email': email,
+      'senha': senha,
+    });
+    _token = data['accessToken'] as String;
+    return data;
+  }
+
+  Future<List<dynamic>> listarFuncionarios() async =>
+      await _getList('/api/v1/rh/funcionarios');
+
+  Future<List<dynamic>> listarTiposVinculo() async =>
+      await _getList('/api/v1/rh/tipos-vinculo');
+
+  Future<List<dynamic>> listarGrupos() async =>
+      await _getList('/api/v1/grupos');
+
+  Future<Map<String, dynamic>> criarFuncionario({
+    required String tipoVinculoId,
+    required String nomeCompleto,
+    required String cpfCnpj,
+    required String dataAdmissao,
+    String? oabNumero,
+    String? oabUf,
+    double remuneracaoBase = 0,
+  }) async {
+    return await _post('/api/v1/rh/funcionarios', {
+      'tipoVinculoId': tipoVinculoId,
+      'nomeCompleto': nomeCompleto,
+      'cpfCnpj': cpfCnpj,
+      'dataAdmissao': dataAdmissao,
+      if (oabNumero != null && oabNumero.isNotEmpty) 'oabNumero': oabNumero,
+      if (oabUf != null && oabUf.isNotEmpty) 'oabUf': oabUf,
+      'remuneracaoBase': remuneracaoBase,
+    });
+  }
+
+  Future<Map<String, dynamic>> _post(String path, Map<String, dynamic> body) async {
+    final res = await http.post(
+      Uri.parse('$baseUrl$path'),
+      headers: _headers,
+      body: jsonEncode(body),
+    );
+    final decoded = res.body.isNotEmpty ? jsonDecode(res.body) : {};
+    if (res.statusCode >= 200 && res.statusCode < 300) {
+      return decoded as Map<String, dynamic>;
+    }
+    final detail = decoded is Map ? (decoded['detail'] ?? decoded['title'] ?? res.body) : res.body;
+    throw Exception('Erro ${res.statusCode}: $detail');
+  }
+
+  Future<List<dynamic>> _getList(String path) async {
+    final res = await http.get(Uri.parse('$baseUrl$path'), headers: _headers);
+    final decoded = res.body.isNotEmpty ? jsonDecode(res.body) : [];
+    if (res.statusCode >= 200 && res.statusCode < 300) {
+      return decoded as List<dynamic>;
+    }
+    final detail = decoded is Map ? (decoded['detail'] ?? decoded['title'] ?? res.body) : res.body;
+    throw Exception('Erro ${res.statusCode}: $detail');
+  }
+}

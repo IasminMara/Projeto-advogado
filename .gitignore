@@ -1,0 +1,26 @@
+# Variaveis de ambiente e segredos locais
+.env
+.env.*
+!.env.example
+
+# IDEs e editores
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Backend (Java / Maven)
+backend/target/
+backend/*.log
+
+# Mobile (Flutter / Dart)
+mobile/.dart_tool/
+mobile/.flutter-plugins-dependencies
+mobile/build/
+mobile/.packages
+mobile/.pub-cache/
+mobile/.pub/
+mobile/ios/Pods/
+mobile/android/.gradle/
+mobile/android/local.properties
