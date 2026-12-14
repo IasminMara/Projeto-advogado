@@ -143,6 +143,49 @@ class ProjetoAdvogadoApiClient {
     throw Exception('Erro ${res.statusCode}: $detail');
   }
 
+  // --- Fase 3: Financeiro (Contas a Pagar & Fluxo de Caixa) ---
+  Future<List<dynamic>> listarContasBancarias() async => _getList('/api/v1/financeiro/contas-bancarias');
+  Future<List<dynamic>> listarCategorias({String? tipo}) async =>
+      _getList(tipo != null ? '/api/v1/financeiro/categorias?tipo=$tipo' : '/api/v1/financeiro/categorias');
+  Future<List<dynamic>> listarContasPagar() async => _getList('/api/v1/financeiro/contas-pagar');
+
+  Future<Map<String, dynamic>> obterFluxoCaixa() async {
+    final res = await http.get(Uri.parse('$baseUrl/api/v1/financeiro/fluxo-caixa'), headers: _headers);
+    final decoded = res.body.isNotEmpty ? jsonDecode(res.body) : {};
+    if (res.statusCode >= 200 && res.statusCode < 300) {
+      return decoded as Map<String, dynamic>;
+    }
+    final detail = decoded is Map ? (decoded['detail'] ?? decoded['title'] ?? res.body) : res.body;
+    throw Exception('Erro ${res.statusCode}: $detail');
+  }
+
+  Future<Map<String, dynamic>> criarContaPagar({
+    required String categoriaId,
+    required String descricao,
+    required double valorOriginal,
+    required String dataVencimento,
+  }) async {
+    return _post('/api/v1/financeiro/contas-pagar', {
+      'categoriaId': categoriaId,
+      'descricao': descricao,
+      'valorOriginal': valorOriginal,
+      'dataVencimento': dataVencimento,
+    });
+  }
+
+  Future<Map<String, dynamic>> baixarContaPagar({
+    required String contaPagarId,
+    required String contaBancariaId,
+    required String dataPagamento,
+    required double valorPago,
+  }) async {
+    return _post('/api/v1/financeiro/contas-pagar/$contaPagarId/baixar', {
+      'contaBancariaId': contaBancariaId,
+      'dataPagamento': dataPagamento,
+      'valorPago': valorPago,
+    });
+  }
+
   Future<Map<String, dynamic>> _post(String path, Map<String, dynamic> body) async {
     final res = await http.post(
       Uri.parse('$baseUrl$path'),

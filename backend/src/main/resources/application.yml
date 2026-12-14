@@ -29,6 +29,8 @@ server:
   port: ${SERVER_PORT:8080}
 
 app:
+  cors:
+    allowed-origin-patterns: ${CORS_ALLOWED_ORIGINS:http://localhost:*,http://127.0.0.1:*,http://10.0.2.2:*}
   security:
     jwt:
       # Em producao, forneca uma chave forte via variavel de ambiente (>= 32 bytes)

@@ -28,3 +28,18 @@ cd backend
 cd mobile
 flutter run -d chrome
 ```
+
+### 4. Qualidade de Codigo (JaCoCo + SonarQube local)
+```powershell
+# Subir o SonarQube local em http://localhost:9000 (login inicial: admin / admin)
+docker compose --profile sonar up -d
+
+# Gerar relatorio JaCoCo e enviar analise do Backend para o SonarQube
+cd backend
+.\mvnw.cmd verify sonar:sonar "-Dsonar.token=SEU_TOKEN_DO_SONAR"
+
+# Gerar cobertura do Flutter (mobile/coverage/lcov.info)
+cd ..\mobile
+flutter analyze --no-fatal-infos
+flutter test --coverage
+```

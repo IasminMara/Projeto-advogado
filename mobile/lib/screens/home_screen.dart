@@ -19,6 +19,10 @@ class _HomeScreenState extends State<HomeScreen> {
   List<dynamic> _grupos = [];
   List<dynamic> _clientes = [];
   List<dynamic> _contratos = [];
+  List<dynamic> _contasBancarias = [];
+  List<dynamic> _categoriasDespesa = [];
+  List<dynamic> _contasPagar = [];
+  Map<String, dynamic>? _fluxoCaixa;
   bool _loading = true;
   String? _error;
 
@@ -40,13 +44,21 @@ class _HomeScreenState extends State<HomeScreen> {
         widget.api.listarGrupos(),
         widget.api.listarClientes(),
         widget.api.listarContratos(),
+        widget.api.listarContasBancarias(),
+        widget.api.listarCategorias(tipo: 'DESPESA'),
+        widget.api.listarContasPagar(),
+        widget.api.obterFluxoCaixa(),
       ]);
       setState(() {
-        _funcionarios = results[0];
-        _tiposVinculo = results[1];
-        _grupos = results[2];
-        _clientes = results[3];
-        _contratos = results[4];
+        _funcionarios = results[0] as List<dynamic>;
+        _tiposVinculo = results[1] as List<dynamic>;
+        _grupos = results[2] as List<dynamic>;
+        _clientes = results[3] as List<dynamic>;
+        _contratos = results[4] as List<dynamic>;
+        _contasBancarias = results[5] as List<dynamic>;
+        _categoriasDespesa = results[6] as List<dynamic>;
+        _contasPagar = results[7] as List<dynamic>;
+        _fluxoCaixa = results[8] as Map<String, dynamic>;
       });
     } catch (e) {
       setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
@@ -276,6 +288,148 @@ class _HomeScreenState extends State<HomeScreen> {
     if (created == true) await _carregarDados();
   }
 
+  Future<void> _abrirDialogNovaContaPagar() async {
+    if (_categoriasDespesa.isEmpty) {
+      _mostrarErro('Nenhuma categoria de despesa disponivel.');
+      return;
+    }
+    final descCtrl = TextEditingController();
+    final valorCtrl = TextEditingController(text: '500');
+    final vencCtrl = TextEditingController(text: DateTime.now().toIso8601String().split('T').first);
+    String selectedCatId = _categoriasDespesa.first['id'] as String;
+
+    final created = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Nova Conta a Pagar'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DropdownButtonFormField<String>(
+                  initialValue: selectedCatId,
+                  decoration: const InputDecoration(labelText: 'Categoria'),
+                  items: _categoriasDespesa
+                      .map((c) => DropdownMenuItem<String>(
+                            value: c['id'] as String,
+                            child: Text('${c['codigo']} - ${c['nome']}'),
+                          ))
+                      .toList(),
+                  onChanged: (v) {
+                    if (v != null) setDialogState(() => selectedCatId = v);
+                  },
+                ),
+                TextField(controller: descCtrl, decoration: const InputDecoration(labelText: 'Descricao')),
+                TextField(
+                  controller: valorCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(labelText: 'Valor (R\$)'),
+                ),
+                TextField(controller: vencCtrl, decoration: const InputDecoration(labelText: 'Vencimento (AAAA-MM-DD)')),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
+            FilledButton(
+              onPressed: () async {
+                try {
+                  await widget.api.criarContaPagar(
+                    categoriaId: selectedCatId,
+                    descricao: descCtrl.text.trim(),
+                    valorOriginal: double.tryParse(valorCtrl.text.replaceAll(',', '.')) ?? 0,
+                    dataVencimento: vencCtrl.text.trim(),
+                  );
+                  if (ctx.mounted) Navigator.pop(ctx, true);
+                } catch (e) {
+                  _mostrarErro(e);
+                }
+              },
+              child: const Text('Salvar'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (created == true) await _carregarDados();
+  }
+
+  Future<void> _pagarConta(Map<String, dynamic> cp) async {
+    if (_contasBancarias.isEmpty) {
+      _mostrarErro('Cadastre uma conta bancaria antes de baixar contas.');
+      return;
+    }
+    try {
+      final today = DateTime.now().toIso8601String().split('T').first;
+      await widget.api.baixarContaPagar(
+        contaPagarId: cp['id'] as String,
+        contaBancariaId: _contasBancarias.first['id'] as String,
+        dataPagamento: today,
+        valorPago: (cp['saldoEmAberto'] as num).toDouble(),
+      );
+      await _carregarDados();
+    } catch (e) {
+      _mostrarErro(e);
+    }
+  }
+
+  Widget _buildFinanceiroTab() {
+    final fc = _fluxoCaixa;
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        if (fc != null)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Fluxo de Caixa (${fc['dataInicio']} a ${fc['dataFim']})',
+                      style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: 10),
+                  Text('Saldo atual em contas: R\$ ${fc['saldoAtualContas']}'),
+                  Text('Entradas realizadas: R\$ ${fc['totalEntradasRealizadas']}'),
+                  Text('Saidas realizadas: R\$ ${fc['totalSaidasRealizadas']}'),
+                  Text('A pagar previsto: R\$ ${fc['totalAPagarPrevisto']}'),
+                  const Divider(),
+                  Text(
+                    'Saldo projetado final: R\$ ${fc['saldoProjetadoFinal']}',
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        const SizedBox(height: 16),
+        Text('Contas a Pagar (${_contasPagar.length})', style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 8),
+        if (_contasPagar.isEmpty)
+          const Card(
+            child: Padding(
+              padding: EdgeInsets.all(16),
+              child: Text('Nenhuma conta a pagar lancada. Toque em "+ Conta".'),
+            ),
+          )
+        else
+          ..._contasPagar.map((cp) {
+            final pendente = cp['status'] == 'PENDENTE' || cp['status'] == 'PARCIAL';
+            return Card(
+              child: ListTile(
+                leading: Icon(pendente ? Icons.pending_actions : Icons.check_circle),
+                title: Text(cp['descricao'] ?? ''),
+                subtitle: Text('${cp['categoriaNome']} • Venc: ${cp['dataVencimento']} • R\$ ${cp['valorOriginal']}'),
+                trailing: pendente
+                    ? FilledButton.tonal(onPressed: () => _pagarConta(cp as Map<String, dynamic>), child: const Text('Pagar'))
+                    : Chip(label: Text('${cp['status']}')),
+              ),
+            );
+          }),
+      ],
+    );
+  }
+
   Widget _buildEquipeTab() {
     final gruposUsuario = (widget.session['grupos'] as List<dynamic>).join(', ');
     return ListView(
@@ -379,9 +533,14 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final escritorio = widget.session['escritorio'] as Map<String, dynamic>;
-    final fabLabels = ['Funcionario', 'Cliente', 'Contrato'];
-    final fabIcons = [Icons.person_add, Icons.group_add, Icons.note_add];
-    final fabActions = [_abrirDialogNovoFuncionario, _abrirDialogNovoCliente, _abrirDialogNovoContrato];
+    final fabLabels = ['Funcionario', 'Cliente', 'Contrato', 'Conta'];
+    final fabIcons = [Icons.person_add, Icons.group_add, Icons.note_add, Icons.payments];
+    final fabActions = [
+      _abrirDialogNovoFuncionario,
+      _abrirDialogNovoCliente,
+      _abrirDialogNovoContrato,
+      _abrirDialogNovaContaPagar,
+    ];
 
     return Scaffold(
       appBar: AppBar(
@@ -411,13 +570,14 @@ class _HomeScreenState extends State<HomeScreen> {
           NavigationDestination(icon: Icon(Icons.badge_outlined), selectedIcon: Icon(Icons.badge), label: 'Equipe'),
           NavigationDestination(icon: Icon(Icons.people_outline), selectedIcon: Icon(Icons.people), label: 'Clientes'),
           NavigationDestination(icon: Icon(Icons.description_outlined), selectedIcon: Icon(Icons.description), label: 'Contratos'),
+          NavigationDestination(icon: Icon(Icons.account_balance_wallet_outlined), selectedIcon: Icon(Icons.account_balance_wallet), label: 'Financeiro'),
         ],
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
               ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_error!)))
-              : [_buildEquipeTab(), _buildClientesTab(), _buildContratosTab()][_tabIndex],
+              : [_buildEquipeTab(), _buildClientesTab(), _buildContratosTab(), _buildFinanceiroTab()][_tabIndex],
     );
   }
 }

@@ -1,0 +1,170 @@
+-- =============================================================================
+-- V4: Modulo Financeiro (Fornecedores, Contas Bancarias, Categorias, Centros
+--     de Custo, Contas a Pagar, Contas a Receber e Fluxo de Caixa)
+-- Banco: MySQL 8.4 (utf8mb4)
+-- =============================================================================
+
+CREATE TABLE fornecedores (
+    id              VARCHAR(36)  NOT NULL,
+    escritorio_id   VARCHAR(36)  NOT NULL,
+    razao_social    VARCHAR(200) NOT NULL,
+    nome_fantasia   VARCHAR(200) NULL,
+    cpf_cnpj        VARCHAR(18)  NOT NULL,
+    email           VARCHAR(180) NULL,
+    telefone        VARCHAR(30)  NULL,
+    dados_bancarios JSON         NULL,
+    ativo           BOOLEAN      NOT NULL DEFAULT TRUE,
+    created_at      DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at      DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+    deleted_at      DATETIME(6)  NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_fornecedores_escritorio_doc (escritorio_id, cpf_cnpj),
+    INDEX idx_fornecedores_escritorio (escritorio_id),
+    CONSTRAINT fk_forn_escritorio FOREIGN KEY (escritorio_id) REFERENCES escritorios(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE contas_bancarias (
+    id              VARCHAR(36)    NOT NULL,
+    escritorio_id   VARCHAR(36)    NOT NULL,
+    nome            VARCHAR(120)   NOT NULL,
+    banco_codigo    VARCHAR(20)    NULL,
+    agencia         VARCHAR(20)    NULL,
+    numero_conta    VARCHAR(40)    NULL,
+    tipo            VARCHAR(30)    NOT NULL DEFAULT 'CORRENTE',
+    saldo_inicial   DECIMAL(15, 2) NOT NULL DEFAULT 0.00,
+    saldo_atual     DECIMAL(15, 2) NOT NULL DEFAULT 0.00,
+    ativo           BOOLEAN        NOT NULL DEFAULT TRUE,
+    created_at      DATETIME(6)    NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at      DATETIME(6)    NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_contas_bancarias_escritorio_nome (escritorio_id, nome),
+    INDEX idx_contas_bancarias_escritorio (escritorio_id),
+    CONSTRAINT chk_cb_tipo CHECK (tipo IN ('CORRENTE', 'POUPANCA', 'CAIXA_INTERNO', 'CARTAO')),
+    CONSTRAINT fk_cb_escritorio FOREIGN KEY (escritorio_id) REFERENCES escritorios(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE categorias_financeiras (
+    id                VARCHAR(36)  NOT NULL,
+    escritorio_id     VARCHAR(36)  NOT NULL,
+    categoria_pai_id  VARCHAR(36)  NULL,
+    codigo            VARCHAR(30)  NOT NULL,
+    nome              VARCHAR(120) NOT NULL,
+    tipo              VARCHAR(20)  NOT NULL,
+    ativo             BOOLEAN      NOT NULL DEFAULT TRUE,
+    created_at        DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at        DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_cat_fin_escritorio_codigo (escritorio_id, codigo),
+    INDEX idx_cat_fin_escritorio (escritorio_id),
+    CONSTRAINT chk_cat_fin_tipo CHECK (tipo IN ('RECEITA', 'DESPESA')),
+    CONSTRAINT fk_cat_fin_escritorio FOREIGN KEY (escritorio_id) REFERENCES escritorios(id),
+    CONSTRAINT fk_cat_fin_pai FOREIGN KEY (categoria_pai_id) REFERENCES categorias_financeiras(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE centros_custo (
+    id              VARCHAR(36)  NOT NULL,
+    escritorio_id   VARCHAR(36)  NOT NULL,
+    codigo          VARCHAR(30)  NOT NULL,
+    nome            VARCHAR(120) NOT NULL,
+    ativo           BOOLEAN      NOT NULL DEFAULT TRUE,
+    created_at      DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at      DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_cc_escritorio_codigo (escritorio_id, codigo),
+    INDEX idx_cc_escritorio (escritorio_id),
+    CONSTRAINT fk_cc_escritorio FOREIGN KEY (escritorio_id) REFERENCES escritorios(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE contas_a_pagar (
+    id                      VARCHAR(36)    NOT NULL,
+    escritorio_id           VARCHAR(36)    NOT NULL,
+    fornecedor_id           VARCHAR(36)    NULL,
+    funcionario_id          VARCHAR(36)    NULL,
+    contrato_id             VARCHAR(36)    NULL,
+    categoria_id            VARCHAR(36)    NOT NULL,
+    centro_custo_id         VARCHAR(36)    NULL,
+    descricao               VARCHAR(255)   NOT NULL,
+    numero_documento        VARCHAR(80)    NULL,
+    valor_original          DECIMAL(15, 2) NOT NULL,
+    juros_multa             DECIMAL(15, 2) NOT NULL DEFAULT 0.00,
+    desconto                DECIMAL(15, 2) NOT NULL DEFAULT 0.00,
+    valor_pago              DECIMAL(15, 2) NOT NULL DEFAULT 0.00,
+    data_emissao            DATE           NOT NULL,
+    data_competencia        DATE           NOT NULL,
+    data_vencimento         DATE           NOT NULL,
+    data_pagamento          DATE           NULL,
+    status                  VARCHAR(30)    NOT NULL DEFAULT 'PENDENTE',
+    observacoes             TEXT           NULL,
+    created_at              DATETIME(6)    NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at              DATETIME(6)    NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+    deleted_at              DATETIME(6)    NULL,
+    PRIMARY KEY (id),
+    INDEX idx_cp_escritorio_venc (escritorio_id, data_vencimento),
+    INDEX idx_cp_escritorio_status (escritorio_id, status),
+    CONSTRAINT chk_cp_status CHECK (status IN ('PENDENTE', 'PAGO', 'PARCIAL', 'ATRASADO', 'CANCELADO')),
+    CONSTRAINT fk_cp_escritorio FOREIGN KEY (escritorio_id) REFERENCES escritorios(id),
+    CONSTRAINT fk_cp_fornecedor FOREIGN KEY (fornecedor_id) REFERENCES fornecedores(id),
+    CONSTRAINT fk_cp_funcionario FOREIGN KEY (funcionario_id) REFERENCES funcionarios(id),
+    CONSTRAINT fk_cp_contrato FOREIGN KEY (contrato_id) REFERENCES contratos(id),
+    CONSTRAINT fk_cp_categoria FOREIGN KEY (categoria_id) REFERENCES categorias_financeiras(id),
+    CONSTRAINT fk_cp_centro_custo FOREIGN KEY (centro_custo_id) REFERENCES centros_custo(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE contas_a_receber (
+    id                  VARCHAR(36)    NOT NULL,
+    escritorio_id       VARCHAR(36)    NOT NULL,
+    cliente_id          VARCHAR(36)    NULL,
+    contrato_id         VARCHAR(36)    NULL,
+    categoria_id        VARCHAR(36)    NOT NULL,
+    centro_custo_id     VARCHAR(36)    NULL,
+    descricao           VARCHAR(255)   NOT NULL,
+    numero_documento    VARCHAR(80)    NULL,
+    valor_original      DECIMAL(15, 2) NOT NULL,
+    valor_recebido      DECIMAL(15, 2) NOT NULL DEFAULT 0.00,
+    data_emissao        DATE           NOT NULL,
+    data_competencia    DATE           NOT NULL,
+    data_vencimento     DATE           NOT NULL,
+    data_recebimento    DATE           NULL,
+    status              VARCHAR(30)    NOT NULL DEFAULT 'PENDENTE',
+    observacoes         TEXT           NULL,
+    created_at          DATETIME(6)    NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at          DATETIME(6)    NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+    deleted_at          DATETIME(6)    NULL,
+    PRIMARY KEY (id),
+    INDEX idx_cr_escritorio_venc (escritorio_id, data_vencimento),
+    INDEX idx_cr_escritorio_status (escritorio_id, status),
+    CONSTRAINT chk_cr_status CHECK (status IN ('PENDENTE', 'RECEBIDO', 'PARCIAL', 'ATRASADO', 'CANCELADO')),
+    CONSTRAINT fk_cr_escritorio FOREIGN KEY (escritorio_id) REFERENCES escritorios(id),
+    CONSTRAINT fk_cr_cliente FOREIGN KEY (cliente_id) REFERENCES clientes(id),
+    CONSTRAINT fk_cr_contrato FOREIGN KEY (contrato_id) REFERENCES contratos(id),
+    CONSTRAINT fk_cr_categoria FOREIGN KEY (categoria_id) REFERENCES categorias_financeiras(id),
+    CONSTRAINT fk_cr_centro_custo FOREIGN KEY (centro_custo_id) REFERENCES centros_custo(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE movimentacoes_financeiras (
+    id                  VARCHAR(36)    NOT NULL,
+    escritorio_id       VARCHAR(36)    NOT NULL,
+    conta_bancaria_id   VARCHAR(36)    NOT NULL,
+    categoria_id        VARCHAR(36)    NULL,
+    centro_custo_id     VARCHAR(36)    NULL,
+    conta_pagar_id      VARCHAR(36)    NULL,
+    conta_receber_id    VARCHAR(36)    NULL,
+    tipo                VARCHAR(20)    NOT NULL,
+    data_movimentacao   DATE           NOT NULL,
+    data_competencia    DATE           NOT NULL,
+    valor               DECIMAL(15, 2) NOT NULL,
+    descricao           VARCHAR(255)   NOT NULL,
+    conciliado          BOOLEAN        NOT NULL DEFAULT FALSE,
+    created_at          DATETIME(6)    NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at          DATETIME(6)    NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (id),
+    INDEX idx_mov_escritorio_data (escritorio_id, data_movimentacao),
+    INDEX idx_mov_conta_bancaria (escritorio_id, conta_bancaria_id),
+    CONSTRAINT chk_mov_tipo CHECK (tipo IN ('ENTRADA', 'SAIDA', 'TRANSFERENCIA')),
+    CONSTRAINT fk_mov_escritorio FOREIGN KEY (escritorio_id) REFERENCES escritorios(id),
+    CONSTRAINT fk_mov_conta_bancaria FOREIGN KEY (conta_bancaria_id) REFERENCES contas_bancarias(id),
+    CONSTRAINT fk_mov_categoria FOREIGN KEY (categoria_id) REFERENCES categorias_financeiras(id),
+    CONSTRAINT fk_mov_centro_custo FOREIGN KEY (centro_custo_id) REFERENCES centros_custo(id),
+    CONSTRAINT fk_mov_conta_pagar FOREIGN KEY (conta_pagar_id) REFERENCES contas_a_pagar(id),
+    CONSTRAINT fk_mov_conta_receber FOREIGN KEY (conta_receber_id) REFERENCES contas_a_receber(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
