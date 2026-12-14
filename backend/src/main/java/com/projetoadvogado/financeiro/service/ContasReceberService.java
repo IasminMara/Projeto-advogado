@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -56,8 +57,55 @@ public class ContasReceberService {
         return lista.stream().map(this::toResponse).toList();
     }
 
+    @Transactional(readOnly = true)
+    public ContaReceberResponse buscarPorId(UUID id) {
+        return toResponse(contaReceberRepository.findByIdAndDeletedAtIsNull(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Conta a receber nao encontrada.")));
+    }
+
     @Transactional
     public ContaReceberResponse criar(ContaReceberRequest req) {
+        ContaReceber cr = new ContaReceber();
+        applyFields(cr, req);
+        cr.setStatus(ContaReceber.Status.PENDENTE);
+        return toResponse(contaReceberRepository.save(cr));
+    }
+
+    @Transactional
+    public ContaReceberResponse atualizar(UUID id, ContaReceberRequest req) {
+        ContaReceber cr = contaReceberRepository.findByIdAndDeletedAtIsNull(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Conta a receber nao encontrada."));
+        if (cr.getStatus() == ContaReceber.Status.RECEBIDO) {
+            throw new BusinessException("Nao e possivel editar uma conta a receber ja liquidada.");
+        }
+        applyFields(cr, req);
+        return toResponse(contaReceberRepository.save(cr));
+    }
+
+    @Transactional
+    public ContaReceberResponse cancelar(UUID id) {
+        ContaReceber cr = contaReceberRepository.findByIdAndDeletedAtIsNull(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Conta a receber nao encontrada."));
+        if (cr.getStatus() == ContaReceber.Status.RECEBIDO) {
+            throw new BusinessException("Nao e possivel cancelar uma conta ja recebida.");
+        }
+        cr.setStatus(ContaReceber.Status.CANCELADO);
+        return toResponse(contaReceberRepository.save(cr));
+    }
+
+    @Transactional
+    public void remover(UUID id) {
+        ContaReceber cr = contaReceberRepository.findByIdAndDeletedAtIsNull(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Conta a receber nao encontrada."));
+        if (cr.getStatus() == ContaReceber.Status.RECEBIDO) {
+            throw new BusinessException("Nao e possivel remover uma conta ja recebida.");
+        }
+        cr.setStatus(ContaReceber.Status.CANCELADO);
+        cr.setDeletedAt(Instant.now());
+        contaReceberRepository.save(cr);
+    }
+
+    private void applyFields(ContaReceber cr, ContaReceberRequest req) {
         CategoriaFinanceira cat = categoriaRepository.findById(req.categoriaId())
                 .orElseThrow(() -> new ResourceNotFoundException("Categoria financeira nao encontrada."));
         Cliente cliente = req.clienteId() != null
@@ -74,7 +122,6 @@ public class ContasReceberService {
                 : null;
 
         LocalDate hoje = LocalDate.now();
-        ContaReceber cr = new ContaReceber();
         cr.setCliente(cliente);
         cr.setContrato(ctr);
         cr.setCategoria(cat);
@@ -85,10 +132,7 @@ public class ContasReceberService {
         cr.setDataEmissao(req.dataEmissao() != null ? req.dataEmissao() : hoje);
         cr.setDataCompetencia(req.dataCompetencia() != null ? req.dataCompetencia() : req.dataVencimento());
         cr.setDataVencimento(req.dataVencimento());
-        cr.setStatus(ContaReceber.Status.PENDENTE);
         cr.setObservacoes(req.observacoes());
-
-        return toResponse(contaReceberRepository.save(cr));
     }
 
     /**

@@ -186,6 +186,33 @@ class ProjetoAdvogadoApiClient {
     });
   }
 
+  // --- Fase 4: Processos Juridicos & Prazos ---
+  Future<List<dynamic>> listarProcessos() async => _getList('/api/v1/processos');
+  Future<List<dynamic>> listarPrazosPendentes() async => _getList('/api/v1/processos/prazos?status=PENDENTE');
+
+  Future<Map<String, dynamic>> criarProcesso({
+    required String numeroCnj,
+    required String titulo,
+    required String clienteId,
+    required String areaDireito,
+    String? tribunal,
+    String? comarca,
+    String? uf,
+  }) async {
+    return _post('/api/v1/processos', {
+      'numeroCnj': numeroCnj,
+      'titulo': titulo,
+      'clienteId': clienteId,
+      'areaDireito': areaDireito,
+      if (tribunal != null && tribunal.isNotEmpty) 'tribunal': tribunal,
+      if (comarca != null && comarca.isNotEmpty) 'comarca': comarca,
+      if (uf != null && uf.isNotEmpty) 'uf': uf,
+    });
+  }
+
+  Future<Map<String, dynamic>> concluirPrazo(String prazoId) async =>
+      _post('/api/v1/processos/prazos/$prazoId/concluir', {});
+
   Future<Map<String, dynamic>> _post(String path, Map<String, dynamic> body) async {
     final res = await http.post(
       Uri.parse('$baseUrl$path'),

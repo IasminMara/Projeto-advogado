@@ -233,6 +233,11 @@ class CoberturaCompletaApiIntegrationTest {
                                 """.formatted(cpfCli)))
                 .andExpect(status().isOk());
 
+        mockMvc.perform(patch("/api/v1/clientes/{id}/status?status=PROSPECTO", cliId)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("PROSPECTO"));
+
         MvcResult ctrRes = mockMvc.perform(post("/api/v1/contratos")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -272,6 +277,12 @@ class CoberturaCompletaApiIntegrationTest {
                 .andExpect(status().isOk());
         mockMvc.perform(get("/api/v1/contratos/{id}/parcelas", ctrId).header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk());
+        mockMvc.perform(patch("/api/v1/contratos/{id}/status?status=SUSPENSO", ctrId)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("SUSPENSO"));
+        mockMvc.perform(delete("/api/v1/contratos/{id}", ctrId).header("Authorization", "Bearer " + token))
+                .andExpect(status().isNoContent());
         mockMvc.perform(delete("/api/v1/clientes/{id}", cliId).header("Authorization", "Bearer " + token))
                 .andExpect(status().isNoContent());
 
@@ -340,10 +351,25 @@ class CoberturaCompletaApiIntegrationTest {
 
         mockMvc.perform(get("/api/v1/financeiro/contas-pagar/{id}", cpId).header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk());
+        mockMvc.perform(put("/api/v1/financeiro/contas-pagar/{id}", cpId)
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "fornecedorId": "%s",
+                                  "categoriaId": "%s",
+                                  "centroCustoId": "%s",
+                                  "descricao": "Condominio Dezembro Corrigido",
+                                  "valorOriginal": 520.00,
+                                  "dataVencimento": "2026-12-22"
+                                }
+                                """.formatted(fornId, catId, ccId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.descricao").value("Condominio Dezembro Corrigido"));
         mockMvc.perform(get("/api/v1/financeiro/contas-pagar?status=PENDENTE").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk());
 
-        // Baixa parcial
+        // Baixa parcial + PATCH cancelar + DELETE soft-delete
         mockMvc.perform(post("/api/v1/financeiro/contas-pagar/{id}/baixar", cpId)
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -353,11 +379,50 @@ class CoberturaCompletaApiIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("PARCIAL"));
 
-        // Cancelar conta parcialmente paga / em aberto
-        mockMvc.perform(post("/api/v1/financeiro/contas-pagar/{id}/cancelar", cpId)
+        mockMvc.perform(patch("/api/v1/financeiro/contas-pagar/{id}/cancelar", cpId)
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CANCELADO"));
+        mockMvc.perform(delete("/api/v1/financeiro/contas-pagar/{id}", cpId)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isNoContent());
+
+        // CRUD completo de Conta a Receber (POST, GET /{id}, PUT, PATCH cancelar, DELETE)
+        MvcResult crCrudRes = mockMvc.perform(post("/api/v1/financeiro/contas-receber")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "categoriaId": "%s", "descricao": "Honorario Avulso", "valorOriginal": 800.00, "dataVencimento": "2026-12-28" }
+                                """.formatted(catId)))
+                .andExpect(status().isCreated())
+                .andReturn();
+        String crCrudId = idOf(crCrudRes);
+        mockMvc.perform(get("/api/v1/financeiro/contas-receber/{id}", crCrudId).header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
+        mockMvc.perform(put("/api/v1/financeiro/contas-receber/{id}", crCrudId)
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "categoriaId": "%s", "descricao": "Honorario Avulso Editado", "valorOriginal": 900.00, "dataVencimento": "2026-12-29" }
+                                """.formatted(catId)))
+                .andExpect(status().isOk());
+        mockMvc.perform(patch("/api/v1/financeiro/contas-receber/{id}/cancelar", crCrudId).header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CANCELADO"));
+        mockMvc.perform(delete("/api/v1/financeiro/contas-receber/{id}", crCrudId).header("Authorization", "Bearer " + token))
+                .andExpect(status().isNoContent());
+
+        // PATCH e DELETE de Usuario e Grupo customizado
+        mockMvc.perform(patch("/api/v1/usuarios/{id}/ativo?ativo=false", userId).header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ativo").value(false));
+        mockMvc.perform(delete("/api/v1/usuarios/{id}", userId).header("Authorization", "Bearer " + token))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(patch("/api/v1/grupos/{id}/ativo?ativo=false", grupoId).header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ativo").value(false));
+        mockMvc.perform(delete("/api/v1/grupos/{id}", grupoId).header("Authorization", "Bearer " + token))
+                .andExpect(status().isNoContent());
 
         mockMvc.perform(get("/api/v1/financeiro/contas-receber").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk());

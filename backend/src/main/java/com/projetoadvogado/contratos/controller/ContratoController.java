@@ -1,5 +1,6 @@
 package com.projetoadvogado.contratos.controller;
 
+import com.projetoadvogado.contratos.domain.Contrato;
 import com.projetoadvogado.contratos.dto.ContratoDtos.ContratoRequest;
 import com.projetoadvogado.contratos.dto.ContratoDtos.ContratoResponse;
 import com.projetoadvogado.contratos.dto.ContratoDtos.GerarParcelasRequest;
@@ -71,5 +72,20 @@ public class ContratoController {
     @Operation(summary = "Listar parcelas de um contrato")
     public List<ParcelaResponse> listarParcelas(@PathVariable UUID id) {
         return contratoService.listarParcelas(id);
+    }
+
+    @PatchMapping("/{id}/status")
+    @PreAuthorize("hasAuthority('CONTRATO:GERENCIAR')")
+    @Operation(summary = "Alterar apenas o status do contrato (PATCH)")
+    public ContratoResponse alterarStatus(@PathVariable UUID id, @RequestParam Contrato.Status status) {
+        return contratoService.alterarStatus(id, status);
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasAuthority('CONTRATO:GERENCIAR')")
+    @Operation(summary = "Cancelar e remover contrato (soft delete)")
+    public void remover(@PathVariable UUID id) {
+        contratoService.remover(id);
     }
 }

@@ -20,6 +20,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -128,6 +129,23 @@ public class UsuarioService {
         overrideRepository.save(override);
 
         return toResponse(usuario);
+    }
+
+    @Transactional
+    public UsuarioResponse alterarAtivo(UUID id, boolean ativo) {
+        Usuario usuario = usuarioRepository.findByIdAndDeletedAtIsNull(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Usuario nao encontrado."));
+        usuario.setAtivo(ativo);
+        return toResponse(usuarioRepository.save(usuario));
+    }
+
+    @Transactional
+    public void remover(UUID id) {
+        Usuario usuario = usuarioRepository.findByIdAndDeletedAtIsNull(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Usuario nao encontrado."));
+        usuario.setAtivo(false);
+        usuario.setDeletedAt(Instant.now());
+        usuarioRepository.save(usuario);
     }
 
     private void validateFuncionarioIfPresent(UUID funcionarioId) {

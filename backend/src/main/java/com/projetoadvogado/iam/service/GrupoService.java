@@ -13,6 +13,7 @@ import com.projetoadvogado.shared.exception.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -81,6 +82,26 @@ public class GrupoService {
         }
 
         return toResponse(grupoRepository.save(grupo));
+    }
+
+    @Transactional
+    public GrupoResponse alterarAtivo(UUID id, boolean ativo) {
+        Grupo grupo = grupoRepository.findByIdAndDeletedAtIsNull(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Grupo nao encontrado."));
+        grupo.setAtivo(ativo);
+        return toResponse(grupoRepository.save(grupo));
+    }
+
+    @Transactional
+    public void remover(UUID id) {
+        Grupo grupo = grupoRepository.findByIdAndDeletedAtIsNull(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Grupo nao encontrado."));
+        if (grupo.isSistemaPadrao()) {
+            throw new BusinessException("Grupos padrao do sistema nao podem ser removidos.");
+        }
+        grupo.setAtivo(false);
+        grupo.setDeletedAt(Instant.now());
+        grupoRepository.save(grupo);
     }
 
     private Set<Permissao> resolvePermissoes(Set<String> codigos) {

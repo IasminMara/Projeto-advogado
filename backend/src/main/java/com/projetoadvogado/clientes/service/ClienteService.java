@@ -62,6 +62,14 @@ public class ClienteService {
     }
 
     @Transactional
+    public ClienteResponse alterarStatus(UUID id, Cliente.Status status) {
+        Cliente c = clienteRepository.findByIdAndDeletedAtIsNull(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Cliente nao encontrado."));
+        c.setStatus(status);
+        return toResponse(clienteRepository.save(c));
+    }
+
+    @Transactional
     public void remover(UUID id) {
         Cliente c = clienteRepository.findByIdAndDeletedAtIsNull(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Cliente nao encontrado."));

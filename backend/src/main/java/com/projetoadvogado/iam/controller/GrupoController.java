@@ -60,4 +60,19 @@ public class GrupoController {
     public GrupoResponse atualizar(@PathVariable UUID id, @Valid @RequestBody GrupoRequest request) {
         return grupoService.atualizar(id, request);
     }
+
+    @PatchMapping("/grupos/{id}/ativo")
+    @PreAuthorize("hasAuthority('GRUPO:GERENCIAR')")
+    @Operation(summary = "Ativar ou desativar grupo parcialmente (PATCH)")
+    public GrupoResponse alterarAtivo(@PathVariable UUID id, @RequestParam boolean ativo) {
+        return grupoService.alterarAtivo(id, ativo);
+    }
+
+    @DeleteMapping("/grupos/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasAuthority('GRUPO:GERENCIAR')")
+    @Operation(summary = "Remover grupo customizado (soft delete)")
+    public void remover(@PathVariable UUID id) {
+        grupoService.remover(id);
+    }
 }

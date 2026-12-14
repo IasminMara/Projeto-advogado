@@ -33,6 +33,13 @@ public class ContasReceberController {
         return service.listar(status);
     }
 
+    @GetMapping("/{id}")
+    @PreAuthorize("hasAuthority('FLUXO_CAIXA:LER')")
+    @Operation(summary = "Buscar conta a receber por ID")
+    public ContaReceberResponse buscarPorId(@PathVariable UUID id) {
+        return service.buscarPorId(id);
+    }
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAuthority('FLUXO_CAIXA:GERENCIAR')")
@@ -41,10 +48,32 @@ public class ContasReceberController {
         return service.criar(request);
     }
 
+    @PutMapping("/{id}")
+    @PreAuthorize("hasAuthority('FLUXO_CAIXA:GERENCIAR')")
+    @Operation(summary = "Atualizar conta a receber em aberto")
+    public ContaReceberResponse atualizar(@PathVariable UUID id, @Valid @RequestBody ContaReceberRequest request) {
+        return service.atualizar(id, request);
+    }
+
     @PostMapping("/{id}/receber")
     @PreAuthorize("hasAuthority('FLUXO_CAIXA:GERENCIAR')")
     @Operation(summary = "Registrar recebimento — credita conta bancaria e lanca ENTRADA no fluxo de caixa")
     public ContaReceberResponse receber(@PathVariable UUID id, @Valid @RequestBody BaixaContaReceberRequest request) {
         return service.receber(id, request);
+    }
+
+    @PatchMapping("/{id}/cancelar")
+    @PreAuthorize("hasAuthority('FLUXO_CAIXA:GERENCIAR')")
+    @Operation(summary = "Cancelar conta a receber em aberto (PATCH)")
+    public ContaReceberResponse cancelar(@PathVariable UUID id) {
+        return service.cancelar(id);
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasAuthority('FLUXO_CAIXA:GERENCIAR')")
+    @Operation(summary = "Remover conta a receber em aberto (soft delete)")
+    public void remover(@PathVariable UUID id) {
+        service.remover(id);
     }
 }
