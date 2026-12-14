@@ -3,17 +3,17 @@ import 'screens/auth_screen.dart';
 import 'services/api_client.dart';
 
 void main() {
-  runApp(const LexFlowApp());
+  runApp(const ProjetoAdvogadoApp());
 }
 
-class LexFlowApp extends StatelessWidget {
-  const LexFlowApp({super.key});
+class ProjetoAdvogadoApp extends StatelessWidget {
+  const ProjetoAdvogadoApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final api = LexFlowApiClient();
+    final api = ProjetoAdvogadoApiClient();
     return MaterialApp(
-      title: 'LexFlow Advocacia',
+      title: 'Projeto Advogado',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorSchemeSeed: const Color(0xFF1B365D),

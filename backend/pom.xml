@@ -8,10 +8,10 @@
 		<version>4.2.0</version>
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
-	<groupId>com.lexflow</groupId>
-	<artifactId>lexflow-backend</artifactId>
+	<groupId>com.projetoadvogado</groupId>
+	<artifactId>projetoadvogado-backend</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name>LexFlowBackend</name>
+	<name>ProjetoAdvogadoBackend</name>
 	<description>API SaaS Multi-Tenant para Escritorio de Advocacia</description>
 	<url/>
 	<licenses>

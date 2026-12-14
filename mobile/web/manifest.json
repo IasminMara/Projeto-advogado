@@ -1,6 +1,6 @@
 {
-    "name": "lexflow_mobile",
-    "short_name": "lexflow_mobile",
+    "name": "projetoadvogado_mobile",
+    "short_name": "projetoadvogado_mobile",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

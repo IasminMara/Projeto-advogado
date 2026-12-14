@@ -5,7 +5,7 @@ import 'home_screen.dart';
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key, required this.api});
 
-  final LexFlowApiClient api;
+  final ProjetoAdvogadoApiClient api;
 
   @override
   State<AuthScreen> createState() => _AuthScreenState();
@@ -67,7 +67,7 @@ class _AuthScreenState extends State<AuthScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(_isRegister ? 'Novo Escritorio (SaaS)' : 'LexFlow — Entrar')),
+      appBar: AppBar(title: Text(_isRegister ? 'Novo Escritorio (SaaS)' : 'Projeto Advogado — Entrar')),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 440),

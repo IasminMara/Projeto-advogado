@@ -5,7 +5,7 @@ import 'auth_screen.dart';
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.api, required this.session});
 
-  final LexFlowApiClient api;
+  final ProjetoAdvogadoApiClient api;
   final Map<String, dynamic> session;
 
   @override

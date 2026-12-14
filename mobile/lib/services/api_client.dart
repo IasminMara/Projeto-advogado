@@ -3,8 +3,8 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 /// Cliente HTTP simples para conectar o app Flutter na API Spring Boot.
-class LexFlowApiClient {
-  LexFlowApiClient({String? baseUrl}) : baseUrl = baseUrl ?? _defaultBaseUrl();
+class ProjetoAdvogadoApiClient {
+  ProjetoAdvogadoApiClient({String? baseUrl}) : baseUrl = baseUrl ?? _defaultBaseUrl();
 
   final String baseUrl;
   String? _token;
