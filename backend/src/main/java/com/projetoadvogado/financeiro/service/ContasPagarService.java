@@ -9,6 +9,7 @@ import com.projetoadvogado.financeiro.dto.FinanceiroDtos.ContaPagarResponse;
 import com.projetoadvogado.financeiro.repository.*;
 import com.projetoadvogado.rh.domain.Funcionario;
 import com.projetoadvogado.rh.repository.FuncionarioRepository;
+import com.projetoadvogado.shared.audit.AuditService;
 import com.projetoadvogado.shared.exception.BusinessException;
 import com.projetoadvogado.shared.exception.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
@@ -18,6 +19,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -31,6 +33,7 @@ public class ContasPagarService {
     private final CentroCustoRepository centroCustoRepository;
     private final ContaBancariaRepository contaBancariaRepository;
     private final MovimentacaoFinanceiraRepository movimentacaoRepository;
+    private final AuditService auditService;
 
     public ContasPagarService(
             ContaPagarRepository contaPagarRepository,
@@ -40,7 +43,8 @@ public class ContasPagarService {
             CategoriaFinanceiraRepository categoriaRepository,
             CentroCustoRepository centroCustoRepository,
             ContaBancariaRepository contaBancariaRepository,
-            MovimentacaoFinanceiraRepository movimentacaoRepository
+            MovimentacaoFinanceiraRepository movimentacaoRepository,
+            AuditService auditService
     ) {
         this.contaPagarRepository = contaPagarRepository;
         this.fornecedorRepository = fornecedorRepository;
@@ -50,6 +54,7 @@ public class ContasPagarService {
         this.centroCustoRepository = centroCustoRepository;
         this.contaBancariaRepository = contaBancariaRepository;
         this.movimentacaoRepository = movimentacaoRepository;
+        this.auditService = auditService;
     }
 
     @Transactional(readOnly = true)
@@ -169,6 +174,14 @@ public class ContasPagarService {
         // Atualiza saldo atual da conta bancaria
         contaBancaria.setSaldoAtual(contaBancaria.getSaldoAtual().subtract(req.valorPago()));
         contaBancariaRepository.save(contaBancaria);
+
+        auditService.registrar(
+                "CONTA_PAGAR",
+                cp.getId(),
+                "BAIXA_PAGAMENTO",
+                null,
+                Map.of("valorPago", req.valorPago(), "status", cp.getStatus().name(), "contaBancaria", contaBancaria.getNome())
+        );
 
         return toResponse(cp);
     }

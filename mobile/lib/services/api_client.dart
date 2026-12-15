@@ -213,6 +213,12 @@ class ProjetoAdvogadoApiClient {
   Future<Map<String, dynamic>> concluirPrazo(String prazoId) async =>
       _post('/api/v1/processos/prazos/$prazoId/concluir', {});
 
+  // --- Fase 5: RH Avancado (Folha -> Financeiro) & Auditoria ---
+  Future<Map<String, dynamic>> gerarFolhaContasPagar(String competencia) async =>
+      _post('/api/v1/rh/folha/gerar-contas-pagar', {'competencia': competencia});
+
+  Future<List<dynamic>> listarAuditoria() async => _getList('/api/v1/auditoria');
+
   Future<Map<String, dynamic>> _post(String path, Map<String, dynamic> body) async {
     final res = await http.post(
       Uri.parse('$baseUrl$path'),

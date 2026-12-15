@@ -8,6 +8,7 @@ import com.projetoadvogado.rh.repository.CargoRepository;
 import com.projetoadvogado.rh.repository.DepartamentoRepository;
 import com.projetoadvogado.rh.repository.FuncionarioRepository;
 import com.projetoadvogado.rh.repository.TipoVinculoRepository;
+import com.projetoadvogado.shared.audit.AuditService;
 import com.projetoadvogado.shared.exception.ConflictException;
 import com.projetoadvogado.shared.exception.ResourceNotFoundException;
 import com.projetoadvogado.shared.security.AuthenticatedUser;
@@ -16,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -25,17 +27,20 @@ public class FuncionarioService {
     private final TipoVinculoRepository tipoVinculoRepository;
     private final DepartamentoRepository departamentoRepository;
     private final CargoRepository cargoRepository;
+    private final AuditService auditService;
 
     public FuncionarioService(
             FuncionarioRepository funcionarioRepository,
             TipoVinculoRepository tipoVinculoRepository,
             DepartamentoRepository departamentoRepository,
-            CargoRepository cargoRepository
+            CargoRepository cargoRepository,
+            AuditService auditService
     ) {
         this.funcionarioRepository = funcionarioRepository;
         this.tipoVinculoRepository = tipoVinculoRepository;
         this.departamentoRepository = departamentoRepository;
         this.cargoRepository = cargoRepository;
+        this.auditService = auditService;
     }
 
     @Transactional(readOnly = true)
@@ -90,7 +95,15 @@ public class FuncionarioService {
         if (req.observacoes() != null && !req.observacoes().isBlank()) {
             f.setObservacoes(req.observacoes());
         }
-        return toResponse(funcionarioRepository.save(f), AuthenticatedUser.hasPermission("RH:VER_REMUNERACAO"));
+        Funcionario salvo = funcionarioRepository.save(f);
+        auditService.registrar(
+                "FUNCIONARIO",
+                salvo.getId(),
+                "DESLIGAMENTO",
+                Map.of("status", "ATIVO"),
+                Map.of("status", "DESLIGADO", "dataDemissao", req.dataDemissao().toString())
+        );
+        return toResponse(salvo, AuthenticatedUser.hasPermission("RH:VER_REMUNERACAO"));
     }
 
     private void applyFields(Funcionario f, FuncionarioRequest req, String normalizedDoc) {
