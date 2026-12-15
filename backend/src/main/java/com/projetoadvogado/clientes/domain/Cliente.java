@@ -1,17 +1,16 @@
 package com.projetoadvogado.clientes.domain;
 
 import com.projetoadvogado.rh.domain.Funcionario;
-import com.projetoadvogado.shared.audit.BaseTenantEntity;
+import com.projetoadvogado.shared.audit.EntidadeBaseEscritorio;
 import jakarta.persistence.*;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
-import java.time.Instant;
 import java.util.Map;
 
 @Entity
 @Table(name = "clientes")
-public class Cliente extends BaseTenantEntity {
+public class Cliente extends EntidadeBaseEscritorio {
 
     public enum TipoPessoa { PF, PJ }
     public enum Status { PROSPECTO, ATIVO, INATIVO }
@@ -50,9 +49,6 @@ public class Cliente extends BaseTenantEntity {
     @Column(name = "observacoes", columnDefinition = "text")
     private String observacoes;
 
-    @Column(name = "deleted_at")
-    private Instant deletedAt;
-
     public TipoPessoa getTipoPessoa() { return tipoPessoa; }
     public void setTipoPessoa(TipoPessoa tipoPessoa) { this.tipoPessoa = tipoPessoa; }
     public String getNomeRazaoSocial() { return nomeRazaoSocial; }
@@ -73,6 +69,4 @@ public class Cliente extends BaseTenantEntity {
     public void setStatus(Status status) { this.status = status; }
     public String getObservacoes() { return observacoes; }
     public void setObservacoes(String observacoes) { this.observacoes = observacoes; }
-    public Instant getDeletedAt() { return deletedAt; }
-    public void setDeletedAt(Instant deletedAt) { this.deletedAt = deletedAt; }
 }

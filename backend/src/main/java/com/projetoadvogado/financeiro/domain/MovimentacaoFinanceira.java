@@ -1,6 +1,6 @@
 package com.projetoadvogado.financeiro.domain;
 
-import com.projetoadvogado.shared.audit.BaseTenantEntity;
+import com.projetoadvogado.shared.audit.EntidadeBaseEscritorio;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
@@ -8,7 +8,7 @@ import java.time.LocalDate;
 
 @Entity
 @Table(name = "movimentacoes_financeiras")
-public class MovimentacaoFinanceira extends BaseTenantEntity {
+public class MovimentacaoFinanceira extends EntidadeBaseEscritorio {
 
     public enum Tipo { ENTRADA, SAIDA, TRANSFERENCIA }
 

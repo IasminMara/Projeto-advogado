@@ -1,15 +1,14 @@
 package com.projetoadvogado.financeiro.domain;
 
 import com.projetoadvogado.contratos.domain.Contrato;
-import com.projetoadvogado.shared.audit.BaseTenantEntity;
+import com.projetoadvogado.shared.audit.EntidadeBaseEscritorio;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.time.LocalDate;
 
 @MappedSuperclass
-public abstract class BaseTituloFinanceiro extends BaseTenantEntity {
+public abstract class BaseTituloFinanceiro extends EntidadeBaseEscritorio {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "contrato_id")
@@ -44,9 +43,6 @@ public abstract class BaseTituloFinanceiro extends BaseTenantEntity {
     @Column(name = "observacoes", columnDefinition = "text")
     private String observacoes;
 
-    @Column(name = "deleted_at")
-    private Instant deletedAt;
-
     public Contrato getContrato() { return contrato; }
     public void setContrato(Contrato contrato) { this.contrato = contrato; }
     public CategoriaFinanceira getCategoria() { return categoria; }
@@ -67,6 +63,4 @@ public abstract class BaseTituloFinanceiro extends BaseTenantEntity {
     public void setDataVencimento(LocalDate dataVencimento) { this.dataVencimento = dataVencimento; }
     public String getObservacoes() { return observacoes; }
     public void setObservacoes(String observacoes) { this.observacoes = observacoes; }
-    public Instant getDeletedAt() { return deletedAt; }
-    public void setDeletedAt(Instant deletedAt) { this.deletedAt = deletedAt; }
 }

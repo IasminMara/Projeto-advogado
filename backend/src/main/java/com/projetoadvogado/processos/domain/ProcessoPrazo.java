@@ -1,14 +1,14 @@
 package com.projetoadvogado.processos.domain;
 
 import com.projetoadvogado.rh.domain.Funcionario;
-import com.projetoadvogado.shared.audit.BaseTenantEntity;
+import com.projetoadvogado.shared.audit.EntidadeBaseEscritorio;
 import jakarta.persistence.*;
 
 import java.time.Instant;
 
 @Entity
 @Table(name = "processo_prazos")
-public class ProcessoPrazo extends BaseTenantEntity {
+public class ProcessoPrazo extends EntidadeBaseEscritorio {
 
     public enum Tipo { AUDIENCIA, PRAZO_FATAL, PROTOCOLO, PERICIA, REUNIAO }
     public enum Prioridade { BAIXA, MEDIA, ALTA, URGENTE }

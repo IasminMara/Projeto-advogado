@@ -36,7 +36,7 @@ public class EstruturaFinanceiraService {
 
     @Transactional(readOnly = true)
     public List<FornecedorResponse> listarFornecedores() {
-        return fornecedorRepository.findAllByDeletedAtIsNullOrderByRazaoSocialAsc().stream()
+        return fornecedorRepository.findAllByExcluidoEmIsNullOrderByRazaoSocialAsc().stream()
                 .map(f -> new FornecedorResponse(
                         f.getId(), f.getRazaoSocial(), f.getNomeFantasia(),
                         f.getCpfCnpj(), f.getEmail(), f.getTelefone(), f.isAtivo()))
@@ -46,7 +46,7 @@ public class EstruturaFinanceiraService {
     @Transactional
     public FornecedorResponse criarFornecedor(FornecedorRequest req) {
         String doc = req.cpfCnpj().replaceAll("\\D", "");
-        if (fornecedorRepository.existsByCpfCnpjAndDeletedAtIsNull(doc)) {
+        if (fornecedorRepository.existsByCpfCnpjAndExcluidoEmIsNull(doc)) {
             throw new ConflictException("Ja existe um fornecedor cadastrado com este CPF/CNPJ.");
         }
         Fornecedor f = new Fornecedor();

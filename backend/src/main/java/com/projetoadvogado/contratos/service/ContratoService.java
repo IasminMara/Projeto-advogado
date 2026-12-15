@@ -20,7 +20,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -48,14 +47,14 @@ public class ContratoService {
     @Transactional(readOnly = true)
     public List<ContratoResponse> listar(UUID clienteId) {
         List<Contrato> contratos = clienteId != null
-                ? contratoRepository.findAllByClienteIdAndDeletedAtIsNullOrderByDataInicioDesc(clienteId)
-                : contratoRepository.findAllByDeletedAtIsNullOrderByDataInicioDesc();
+                ? contratoRepository.findAllByClienteIdAndExcluidoEmIsNullOrderByDataInicioDesc(clienteId)
+                : contratoRepository.findAllByExcluidoEmIsNullOrderByDataInicioDesc();
         return contratos.stream().map(c -> toResponse(c, List.of())).toList();
     }
 
     @Transactional(readOnly = true)
     public ContratoResponse buscarPorId(UUID id) {
-        Contrato c = contratoRepository.findByIdAndDeletedAtIsNull(id)
+        Contrato c = contratoRepository.findByIdAndExcluidoEmIsNull(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Contrato nao encontrado."));
         List<ParcelaResponse> parcelas = parcelaRepository.findAllByContratoIdOrderByNumeroParcelaAsc(c.getId())
                 .stream().map(this::toParcelaResponse).toList();
@@ -65,7 +64,7 @@ public class ContratoService {
     @Transactional
     public ContratoResponse criar(ContratoRequest req) {
         String numero = req.numeroContrato().trim();
-        if (contratoRepository.existsByNumeroContratoIgnoreCaseAndDeletedAtIsNull(numero)) {
+        if (contratoRepository.existsByNumeroContratoIgnoreCaseAndExcluidoEmIsNull(numero)) {
             throw new ConflictException("Ja existe um contrato com o numero " + numero);
         }
         Contrato contrato = new Contrato();
@@ -76,7 +75,7 @@ public class ContratoService {
 
     @Transactional
     public ContratoResponse atualizar(UUID id, ContratoRequest req) {
-        Contrato contrato = contratoRepository.findByIdAndDeletedAtIsNull(id)
+        Contrato contrato = contratoRepository.findByIdAndExcluidoEmIsNull(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Contrato nao encontrado."));
         applyFields(contrato, req, req.numeroContrato().trim());
         Contrato salvo = contratoRepository.save(contrato);
@@ -91,7 +90,7 @@ public class ContratoService {
      */
     @Transactional
     public List<ParcelaResponse> gerarParcelas(UUID contratoId, GerarParcelasRequest req) {
-        Contrato contrato = contratoRepository.findByIdAndDeletedAtIsNull(contratoId)
+        Contrato contrato = contratoRepository.findByIdAndExcluidoEmIsNull(contratoId)
                 .orElseThrow(() -> new ResourceNotFoundException("Contrato nao encontrado."));
 
         if (parcelaRepository.existsByContratoId(contrato.getId())) {
@@ -124,7 +123,7 @@ public class ContratoService {
 
     @Transactional(readOnly = true)
     public List<ParcelaResponse> listarParcelas(UUID contratoId) {
-        if (contratoRepository.findByIdAndDeletedAtIsNull(contratoId).isEmpty()) {
+        if (contratoRepository.findByIdAndExcluidoEmIsNull(contratoId).isEmpty()) {
             throw new ResourceNotFoundException("Contrato nao encontrado.");
         }
         return parcelaRepository.findAllByContratoIdOrderByNumeroParcelaAsc(contratoId).stream()
@@ -134,7 +133,7 @@ public class ContratoService {
 
     @Transactional
     public ContratoResponse alterarStatus(UUID id, Contrato.Status status) {
-        Contrato contrato = contratoRepository.findByIdAndDeletedAtIsNull(id)
+        Contrato contrato = contratoRepository.findByIdAndExcluidoEmIsNull(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Contrato nao encontrado."));
         contrato.setStatus(status);
         return toResponse(contratoRepository.save(contrato), List.of());
@@ -142,10 +141,10 @@ public class ContratoService {
 
     @Transactional
     public void remover(UUID id) {
-        Contrato contrato = contratoRepository.findByIdAndDeletedAtIsNull(id)
+        Contrato contrato = contratoRepository.findByIdAndExcluidoEmIsNull(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Contrato nao encontrado."));
         contrato.setStatus(Contrato.Status.CANCELADO);
-        contrato.setDeletedAt(Instant.now());
+        contrato.marcarExcluido();
         contratoRepository.save(contrato);
     }
 
@@ -155,11 +154,11 @@ public class ContratoService {
         }
 
         Cliente cliente = req.clienteId() != null
-                ? clienteRepository.findByIdAndDeletedAtIsNull(req.clienteId())
+                ? clienteRepository.findByIdAndExcluidoEmIsNull(req.clienteId())
                 .orElseThrow(() -> new ResourceNotFoundException("Cliente nao encontrado neste escritorio."))
                 : null;
         Funcionario funcionario = req.funcionarioId() != null
-                ? funcionarioRepository.findByIdAndDeletedAtIsNull(req.funcionarioId())
+                ? funcionarioRepository.findByIdAndExcluidoEmIsNull(req.funcionarioId())
                 .orElseThrow(() -> new ResourceNotFoundException("Funcionario nao encontrado neste escritorio."))
                 : null;
 

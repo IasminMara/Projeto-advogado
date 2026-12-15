@@ -10,8 +10,8 @@ import java.util.Map;
 import java.util.UUID;
 
 @Entity
-@Table(name = "audit_logs")
-public class AuditLog extends BaseImmutableTenantEntity {
+@Table(name = "registros_auditoria")
+public class AuditLog extends EntidadeBaseEscritorio {
 
     @Column(name = "usuario_id")
     private UUID usuarioId;
@@ -33,9 +33,6 @@ public class AuditLog extends BaseImmutableTenantEntity {
     @Column(name = "dados_depois", columnDefinition = "json")
     private Map<String, Object> dadosDepois;
 
-    @Column(name = "ip", length = 64)
-    private String ip;
-
     public UUID getUsuarioId() { return usuarioId; }
     public void setUsuarioId(UUID usuarioId) { this.usuarioId = usuarioId; }
     public String getEntidade() { return entidade; }
@@ -48,6 +45,4 @@ public class AuditLog extends BaseImmutableTenantEntity {
     public void setDadosAntes(Map<String, Object> dadosAntes) { this.dadosAntes = dadosAntes; }
     public Map<String, Object> getDadosDepois() { return dadosDepois; }
     public void setDadosDepois(Map<String, Object> dadosDepois) { this.dadosDepois = dadosDepois; }
-    public String getIp() { return ip; }
-    public void setIp(String ip) { this.ip = ip; }
 }

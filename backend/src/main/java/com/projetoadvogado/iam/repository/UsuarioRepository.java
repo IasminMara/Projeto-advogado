@@ -12,16 +12,16 @@ import java.util.UUID;
 
 public interface UsuarioRepository extends JpaRepository<Usuario, UUID> {
 
-    @EntityGraph(attributePaths = {"grupos", "grupos.permissoes"})
-    List<Usuario> findAllByDeletedAtIsNullOrderByNomeAsc();
+    @EntityGraph(attributePaths = {"vinculosGrupos.grupo", "vinculosGrupos.grupo.vinculosPermissoes.permissao"})
+    List<Usuario> findAllByExcluidoEmIsNullOrderByNomeAsc();
 
-    @EntityGraph(attributePaths = {"grupos", "grupos.permissoes"})
-    Optional<Usuario> findByIdAndDeletedAtIsNull(UUID id);
+    @EntityGraph(attributePaths = {"vinculosGrupos.grupo", "vinculosGrupos.grupo.vinculosPermissoes.permissao"})
+    Optional<Usuario> findByIdAndExcluidoEmIsNull(UUID id);
 
-    @EntityGraph(attributePaths = {"grupos", "grupos.permissoes"})
-    Optional<Usuario> findByEmailIgnoreCaseAndDeletedAtIsNull(String email);
+    @EntityGraph(attributePaths = {"vinculosGrupos.grupo", "vinculosGrupos.grupo.vinculosPermissoes.permissao"})
+    Optional<Usuario> findByEmailIgnoreCaseAndExcluidoEmIsNull(String email);
 
-    boolean existsByEmailIgnoreCaseAndDeletedAtIsNull(String email);
+    boolean existsByEmailIgnoreCaseAndExcluidoEmIsNull(String email);
 
     /**
      * Consulta nativa usada exclusivamente no login para descobrir a qual escritorio
@@ -32,8 +32,8 @@ public interface UsuarioRepository extends JpaRepository<Usuario, UUID> {
             FROM usuarios u
             JOIN escritorios e ON e.id = u.escritorio_id
             WHERE LOWER(u.email) = LOWER(:email)
-              AND u.deleted_at IS NULL
-              AND e.deleted_at IS NULL
+              AND u.excluido_em IS NULL
+              AND e.excluido_em IS NULL
               AND (:cnpj IS NULL OR e.cnpj = :cnpj)
             """, nativeQuery = true)
     List<String> findTenantIdsForLogin(@Param("email") String email, @Param("cnpj") String cnpj);

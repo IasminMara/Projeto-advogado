@@ -15,7 +15,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -52,14 +51,14 @@ public class ContasReceberService {
     @Transactional(readOnly = true)
     public List<ContaReceberResponse> listar(ContaReceber.Status status) {
         List<ContaReceber> lista = status != null
-                ? contaReceberRepository.findAllByStatusAndDeletedAtIsNullOrderByDataVencimentoAsc(status)
-                : contaReceberRepository.findAllByDeletedAtIsNullOrderByDataVencimentoAsc();
+                ? contaReceberRepository.findAllByStatusAndExcluidoEmIsNullOrderByDataVencimentoAsc(status)
+                : contaReceberRepository.findAllByExcluidoEmIsNullOrderByDataVencimentoAsc();
         return lista.stream().map(this::toResponse).toList();
     }
 
     @Transactional(readOnly = true)
     public ContaReceberResponse buscarPorId(UUID id) {
-        return toResponse(contaReceberRepository.findByIdAndDeletedAtIsNull(id)
+        return toResponse(contaReceberRepository.findByIdAndExcluidoEmIsNull(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Conta a receber nao encontrada.")));
     }
 
@@ -73,7 +72,7 @@ public class ContasReceberService {
 
     @Transactional
     public ContaReceberResponse atualizar(UUID id, ContaReceberRequest req) {
-        ContaReceber cr = contaReceberRepository.findByIdAndDeletedAtIsNull(id)
+        ContaReceber cr = contaReceberRepository.findByIdAndExcluidoEmIsNull(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Conta a receber nao encontrada."));
         if (cr.getStatus() == ContaReceber.Status.RECEBIDO) {
             throw new BusinessException("Nao e possivel editar uma conta a receber ja liquidada.");
@@ -84,7 +83,7 @@ public class ContasReceberService {
 
     @Transactional
     public ContaReceberResponse cancelar(UUID id) {
-        ContaReceber cr = contaReceberRepository.findByIdAndDeletedAtIsNull(id)
+        ContaReceber cr = contaReceberRepository.findByIdAndExcluidoEmIsNull(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Conta a receber nao encontrada."));
         if (cr.getStatus() == ContaReceber.Status.RECEBIDO) {
             throw new BusinessException("Nao e possivel cancelar uma conta ja recebida.");
@@ -95,13 +94,13 @@ public class ContasReceberService {
 
     @Transactional
     public void remover(UUID id) {
-        ContaReceber cr = contaReceberRepository.findByIdAndDeletedAtIsNull(id)
+        ContaReceber cr = contaReceberRepository.findByIdAndExcluidoEmIsNull(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Conta a receber nao encontrada."));
         if (cr.getStatus() == ContaReceber.Status.RECEBIDO) {
             throw new BusinessException("Nao e possivel remover uma conta ja recebida.");
         }
         cr.setStatus(ContaReceber.Status.CANCELADO);
-        cr.setDeletedAt(Instant.now());
+        cr.marcarExcluido();
         contaReceberRepository.save(cr);
     }
 
@@ -109,11 +108,11 @@ public class ContasReceberService {
         CategoriaFinanceira cat = categoriaRepository.findById(req.categoriaId())
                 .orElseThrow(() -> new ResourceNotFoundException("Categoria financeira nao encontrada."));
         Cliente cliente = req.clienteId() != null
-                ? clienteRepository.findByIdAndDeletedAtIsNull(req.clienteId())
+                ? clienteRepository.findByIdAndExcluidoEmIsNull(req.clienteId())
                 .orElseThrow(() -> new ResourceNotFoundException("Cliente nao encontrado."))
                 : null;
         Contrato ctr = req.contratoId() != null
-                ? contratoRepository.findByIdAndDeletedAtIsNull(req.contratoId())
+                ? contratoRepository.findByIdAndExcluidoEmIsNull(req.contratoId())
                 .orElseThrow(() -> new ResourceNotFoundException("Contrato nao encontrado."))
                 : null;
         CentroCusto cc = req.centroCustoId() != null
@@ -143,7 +142,7 @@ public class ContasReceberService {
      */
     @Transactional
     public ContaReceberResponse receber(UUID id, BaixaContaReceberRequest req) {
-        ContaReceber cr = contaReceberRepository.findByIdAndDeletedAtIsNull(id)
+        ContaReceber cr = contaReceberRepository.findByIdAndExcluidoEmIsNull(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Conta a receber nao encontrada."));
 
         if (cr.getStatus() == ContaReceber.Status.RECEBIDO || cr.getStatus() == ContaReceber.Status.CANCELADO) {

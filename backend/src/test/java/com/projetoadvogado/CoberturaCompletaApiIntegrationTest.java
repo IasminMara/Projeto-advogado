@@ -31,7 +31,7 @@ class CoberturaCompletaApiIntegrationTest {
         String adminEmail = "full." + System.nanoTime() + "@escritorio.com.br";
         String token = registrar(cnpj, adminEmail);
 
-        // --- IAM: /me, /permissoes, /grupos CRUD, /usuarios CRUD + overrides ALLOW/DENY ---
+        // --- IAM: /me, /permissoes, /grupos CRUD, /usuarios CRUD + excecoes PERMITIR/NEGAR ---
         mockMvc.perform(get("/api/v1/auth/me").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value(adminEmail));
@@ -100,23 +100,23 @@ class CoberturaCompletaApiIntegrationTest {
                                 """.formatted(grupoId)))
                 .andExpect(status().isOk());
 
-        // Overrides ALLOW e DENY
+        // Excecoes PERMITIR e NEGAR
         mockMvc.perform(post("/api/v1/usuarios/{id}/permissoes-override", userId)
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                { "codigoPermissao": "PROCESSO:LER", "efeito": "ALLOW" }
+                                { "codigoPermissao": "PROCESSO:LER", "efeito": "PERMITIR" }
                                 """))
                 .andExpect(status().isOk());
         mockMvc.perform(post("/api/v1/usuarios/{id}/permissoes-override", userId)
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                { "codigoPermissao": "FUNCIONARIO:LER", "efeito": "DENY" }
+                                { "codigoPermissao": "FUNCIONARIO:LER", "efeito": "NEGAR" }
                                 """))
                 .andExpect(status().isOk());
 
-        // Login do colaborador para exercitar PermissionResolver com ALLOW/DENY
+        // Login do colaborador para exercitar PermissionResolver com PERMITIR/NEGAR
         mockMvc.perform(post("/api/v1/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""

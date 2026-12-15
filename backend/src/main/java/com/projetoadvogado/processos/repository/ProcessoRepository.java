@@ -11,16 +11,16 @@ import java.util.UUID;
 public interface ProcessoRepository extends JpaRepository<Processo, UUID> {
 
     @EntityGraph(attributePaths = {"cliente", "contrato", "advogadoResponsavel"})
-    List<Processo> findAllByDeletedAtIsNullOrderByCreatedAtDesc();
+    List<Processo> findAllByExcluidoEmIsNullOrderByCriadoEmDesc();
 
     @EntityGraph(attributePaths = {"cliente", "contrato", "advogadoResponsavel"})
-    List<Processo> findAllByStatusAndDeletedAtIsNullOrderByCreatedAtDesc(Processo.Status status);
+    List<Processo> findAllByStatusAndExcluidoEmIsNullOrderByCriadoEmDesc(Processo.Status status);
 
     @EntityGraph(attributePaths = {"cliente", "contrato", "advogadoResponsavel"})
-    List<Processo> findAllByClienteIdAndDeletedAtIsNullOrderByCreatedAtDesc(UUID clienteId);
+    List<Processo> findAllByClienteIdAndExcluidoEmIsNullOrderByCriadoEmDesc(UUID clienteId);
 
     @EntityGraph(attributePaths = {"cliente", "contrato", "advogadoResponsavel"})
-    Optional<Processo> findByIdAndDeletedAtIsNull(UUID id);
+    Optional<Processo> findByIdAndExcluidoEmIsNull(UUID id);
 
-    boolean existsByNumeroCnjIgnoreCaseAndDeletedAtIsNull(String numeroCnj);
+    boolean existsByNumeroCnjIgnoreCaseAndExcluidoEmIsNull(String numeroCnj);
 }

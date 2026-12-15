@@ -2,16 +2,15 @@ package com.projetoadvogado.contratos.domain;
 
 import com.projetoadvogado.clientes.domain.Cliente;
 import com.projetoadvogado.rh.domain.Funcionario;
-import com.projetoadvogado.shared.audit.BaseTenantEntity;
+import com.projetoadvogado.shared.audit.EntidadeBaseEscritorio;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.time.LocalDate;
 
 @Entity
 @Table(name = "contratos")
-public class Contrato extends BaseTenantEntity {
+public class Contrato extends EntidadeBaseEscritorio {
 
     public enum TipoContrato {
         HONORARIOS_CLIENTE, FORNECEDOR_SERVICO, PRESTACAO_TERCEIRO_PJ, CORRESPONDENTE
@@ -69,14 +68,11 @@ public class Contrato extends BaseTenantEntity {
     @Column(name = "status", nullable = false, length = 30)
     private Status status = Status.ATIVO;
 
-    @Column(name = "documento_storage_key", length = 500)
-    private String documentoStorageKey;
+    @Column(name = "chave_documento", length = 500)
+    private String chaveDocumento;
 
     @Column(name = "observacoes", columnDefinition = "text")
     private String observacoes;
-
-    @Column(name = "deleted_at")
-    private Instant deletedAt;
 
     public String getNumeroContrato() { return numeroContrato; }
     public void setNumeroContrato(String numeroContrato) { this.numeroContrato = numeroContrato; }
@@ -104,10 +100,8 @@ public class Contrato extends BaseTenantEntity {
     public void setRenovacaoAutomatica(boolean renovacaoAutomatica) { this.renovacaoAutomatica = renovacaoAutomatica; }
     public Status getStatus() { return status; }
     public void setStatus(Status status) { this.status = status; }
-    public String getDocumentoStorageKey() { return documentoStorageKey; }
-    public void setDocumentoStorageKey(String documentoStorageKey) { this.documentoStorageKey = documentoStorageKey; }
+    public String getChaveDocumento() { return chaveDocumento; }
+    public void setChaveDocumento(String chaveDocumento) { this.chaveDocumento = chaveDocumento; }
     public String getObservacoes() { return observacoes; }
     public void setObservacoes(String observacoes) { this.observacoes = observacoes; }
-    public Instant getDeletedAt() { return deletedAt; }
-    public void setDeletedAt(Instant deletedAt) { this.deletedAt = deletedAt; }
 }

@@ -6,6 +6,6 @@ import java.util.List;
 import java.util.UUID;
 
 public interface AuditLogRepository extends JpaRepository<AuditLog, UUID> {
-    List<AuditLog> findTop100ByOrderByCreatedAtDesc();
-    List<AuditLog> findTop100ByEntidadeIgnoreCaseOrderByCreatedAtDesc(String entidade);
+    List<AuditLog> findTop100ByOrderByCriadoEmDesc();
+    List<AuditLog> findTop100ByEntidadeIgnoreCaseOrderByCriadoEmDesc(String entidade);
 }

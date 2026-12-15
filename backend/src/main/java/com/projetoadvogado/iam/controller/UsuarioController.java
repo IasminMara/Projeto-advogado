@@ -57,7 +57,7 @@ public class UsuarioController {
 
     @PostMapping("/{id}/permissoes-override")
     @PreAuthorize("hasAuthority('USUARIO:EDITAR')")
-    @Operation(summary = "Conceder (ALLOW) ou revogar (DENY) uma permissao especifica para o usuario")
+    @Operation(summary = "Conceder (PERMITIR) ou revogar (NEGAR) uma permissao especifica para o usuario")
     public UsuarioResponse definirOverride(
             @PathVariable UUID id,
             @Valid @RequestBody PermissaoOverrideRequest request

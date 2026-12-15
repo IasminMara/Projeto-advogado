@@ -1,22 +1,22 @@
 package com.projetoadvogado.iam.domain;
 
-import com.projetoadvogado.shared.audit.BaseTenantEntity;
+import com.projetoadvogado.shared.audit.EntidadeBaseEscritorio;
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.JoinTable;
-import jakarta.persistence.ManyToMany;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 
 import java.time.Instant;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Entity
 @Table(name = "usuarios")
-public class Usuario extends BaseTenantEntity {
+public class Usuario extends EntidadeBaseEscritorio {
 
     @Column(name = "funcionario_id")
     private UUID funcionarioId;
@@ -27,28 +27,20 @@ public class Usuario extends BaseTenantEntity {
     @Column(name = "email", nullable = false, length = 180)
     private String email;
 
-    @Column(name = "senha_hash", nullable = false, length = 255)
-    private String senhaHash;
+    @Column(name = "senha_criptografada", nullable = false, length = 255)
+    private String senhaCriptografada;
 
     @Column(name = "ativo", nullable = false)
     private boolean ativo = true;
 
-    @Column(name = "mfa_ativo", nullable = false)
-    private boolean mfaAtivo = false;
+    @Column(name = "autenticacao_dois_fatores", nullable = false)
+    private boolean autenticacaoDoisFatores = false;
 
     @Column(name = "ultimo_acesso")
     private Instant ultimoAcesso;
 
-    @Column(name = "deleted_at")
-    private Instant deletedAt;
-
-    @ManyToMany(fetch = FetchType.LAZY)
-    @JoinTable(
-            name = "usuario_grupos",
-            joinColumns = @JoinColumn(name = "usuario_id"),
-            inverseJoinColumns = @JoinColumn(name = "grupo_id")
-    )
-    private Set<Grupo> grupos = new HashSet<>();
+    @OneToMany(mappedBy = "usuario", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    private Set<UsuarioGrupo> vinculosGrupos = new HashSet<>();
 
     public UUID getFuncionarioId() { return funcionarioId; }
     public void setFuncionarioId(UUID funcionarioId) { this.funcionarioId = funcionarioId; }
@@ -56,16 +48,36 @@ public class Usuario extends BaseTenantEntity {
     public void setNome(String nome) { this.nome = nome; }
     public String getEmail() { return email; }
     public void setEmail(String email) { this.email = email; }
-    public String getSenhaHash() { return senhaHash; }
-    public void setSenhaHash(String senhaHash) { this.senhaHash = senhaHash; }
+    public String getSenhaCriptografada() { return senhaCriptografada; }
+    public void setSenhaCriptografada(String senhaCriptografada) { this.senhaCriptografada = senhaCriptografada; }
     public boolean isAtivo() { return ativo; }
     public void setAtivo(boolean ativo) { this.ativo = ativo; }
-    public boolean isMfaAtivo() { return mfaAtivo; }
-    public void setMfaAtivo(boolean mfaAtivo) { this.mfaAtivo = mfaAtivo; }
+    public boolean isAutenticacaoDoisFatores() { return autenticacaoDoisFatores; }
+    public void setAutenticacaoDoisFatores(boolean autenticacaoDoisFatores) { this.autenticacaoDoisFatores = autenticacaoDoisFatores; }
     public Instant getUltimoAcesso() { return ultimoAcesso; }
     public void setUltimoAcesso(Instant ultimoAcesso) { this.ultimoAcesso = ultimoAcesso; }
-    public Instant getDeletedAt() { return deletedAt; }
-    public void setDeletedAt(Instant deletedAt) { this.deletedAt = deletedAt; }
-    public Set<Grupo> getGrupos() { return grupos; }
-    public void setGrupos(Set<Grupo> grupos) { this.grupos = grupos; }
+
+    public Set<Grupo> getGrupos() {
+        return vinculosGrupos.stream()
+                .map(UsuarioGrupo::getGrupo)
+                .collect(Collectors.toSet());
+    }
+
+    public void setGrupos(Set<Grupo> novosGrupos) {
+        Set<UUID> novosIds = novosGrupos == null
+                ? Set.of()
+                : novosGrupos.stream().map(Grupo::getId).collect(Collectors.toSet());
+        this.vinculosGrupos.removeIf(v -> !novosIds.contains(v.getGrupo().getId()));
+
+        if (novosGrupos != null) {
+            Set<UUID> existentes = this.vinculosGrupos.stream()
+                    .map(v -> v.getGrupo().getId())
+                    .collect(Collectors.toSet());
+            for (Grupo g : novosGrupos) {
+                if (!existentes.contains(g.getId())) {
+                    this.vinculosGrupos.add(new UsuarioGrupo(this, g));
+                }
+            }
+        }
+    }
 }

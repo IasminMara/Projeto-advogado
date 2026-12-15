@@ -11,7 +11,6 @@ import com.projetoadvogado.rh.domain.Funcionario;
 import com.projetoadvogado.rh.repository.FuncionarioRepository;
 import com.projetoadvogado.shared.exception.ConflictException;
 import com.projetoadvogado.shared.exception.ResourceNotFoundException;
-import com.projetoadvogado.shared.security.AuthenticatedUser;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -52,11 +51,11 @@ public class ProcessoService {
     public List<ProcessoResponse> listar(Processo.Status status, UUID clienteId) {
         List<Processo> lista;
         if (status != null) {
-            lista = processoRepository.findAllByStatusAndDeletedAtIsNullOrderByCreatedAtDesc(status);
+            lista = processoRepository.findAllByStatusAndExcluidoEmIsNullOrderByCriadoEmDesc(status);
         } else if (clienteId != null) {
-            lista = processoRepository.findAllByClienteIdAndDeletedAtIsNullOrderByCreatedAtDesc(clienteId);
+            lista = processoRepository.findAllByClienteIdAndExcluidoEmIsNullOrderByCriadoEmDesc(clienteId);
         } else {
-            lista = processoRepository.findAllByDeletedAtIsNullOrderByCreatedAtDesc();
+            lista = processoRepository.findAllByExcluidoEmIsNullOrderByCriadoEmDesc();
         }
         return lista.stream().map(p -> toResponse(p, List.of(), List.of(), List.of())).toList();
     }
@@ -76,7 +75,7 @@ public class ProcessoService {
     @Transactional
     public ProcessoResponse criar(ProcessoRequest req) {
         String cnj = req.numeroCnj().trim();
-        if (processoRepository.existsByNumeroCnjIgnoreCaseAndDeletedAtIsNull(cnj)) {
+        if (processoRepository.existsByNumeroCnjIgnoreCaseAndExcluidoEmIsNull(cnj)) {
             throw new ConflictException("Ja existe um processo cadastrado com o numero CNJ " + cnj);
         }
         Processo p = new Processo();
@@ -105,7 +104,7 @@ public class ProcessoService {
     public void arquivar(UUID id) {
         Processo p = requireProcesso(id);
         p.setStatus(Processo.Status.ARQUIVADO);
-        p.setDeletedAt(Instant.now());
+        p.marcarExcluido();
         processoRepository.save(p);
     }
 
@@ -120,7 +119,7 @@ public class ProcessoService {
     public ParteResponse adicionarParte(UUID processoId, ParteRequest req) {
         Processo p = requireProcesso(processoId);
         Cliente cliente = req.clienteId() != null
-                ? clienteRepository.findByIdAndDeletedAtIsNull(req.clienteId())
+                ? clienteRepository.findByIdAndExcluidoEmIsNull(req.clienteId())
                 .orElseThrow(() -> new ResourceNotFoundException("Cliente nao encontrado."))
                 : null;
 
@@ -150,7 +149,6 @@ public class ProcessoService {
         a.setTitulo(req.titulo().trim());
         a.setDescricao(req.descricao());
         a.setOrigem(req.origem() != null ? req.origem() : ProcessoAndamento.Origem.MANUAL);
-        a.setCriadoPorUsuarioId(AuthenticatedUser.currentUserId());
         return toAndamentoResponse(andamentoRepository.save(a));
     }
 
@@ -173,7 +171,7 @@ public class ProcessoService {
     public PrazoResponse criarPrazo(UUID processoId, PrazoRequest req) {
         Processo p = requireProcesso(processoId);
         Funcionario resp = req.responsavelId() != null
-                ? funcionarioRepository.findByIdAndDeletedAtIsNull(req.responsavelId())
+                ? funcionarioRepository.findByIdAndExcluidoEmIsNull(req.responsavelId())
                 .orElseThrow(() -> new ResourceNotFoundException("Funcionario responsavel nao encontrado."))
                 : null;
 
@@ -199,19 +197,19 @@ public class ProcessoService {
     }
 
     private Processo requireProcesso(UUID id) {
-        return processoRepository.findByIdAndDeletedAtIsNull(id)
+        return processoRepository.findByIdAndExcluidoEmIsNull(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Processo nao encontrado."));
     }
 
     private void applyFields(Processo p, ProcessoRequest req, String cnj) {
-        Cliente cliente = clienteRepository.findByIdAndDeletedAtIsNull(req.clienteId())
+        Cliente cliente = clienteRepository.findByIdAndExcluidoEmIsNull(req.clienteId())
                 .orElseThrow(() -> new ResourceNotFoundException("Cliente nao encontrado neste escritorio."));
         Contrato contrato = req.contratoId() != null
-                ? contratoRepository.findByIdAndDeletedAtIsNull(req.contratoId())
+                ? contratoRepository.findByIdAndExcluidoEmIsNull(req.contratoId())
                 .orElseThrow(() -> new ResourceNotFoundException("Contrato nao encontrado."))
                 : null;
         Funcionario adv = req.advogadoResponsavelId() != null
-                ? funcionarioRepository.findByIdAndDeletedAtIsNull(req.advogadoResponsavelId())
+                ? funcionarioRepository.findByIdAndExcluidoEmIsNull(req.advogadoResponsavelId())
                 .orElseThrow(() -> new ResourceNotFoundException("Advogado responsavel nao encontrado."))
                 : null;
 
@@ -247,7 +245,7 @@ public class ProcessoService {
 
     private AndamentoResponse toAndamentoResponse(ProcessoAndamento a) {
         return new AndamentoResponse(
-                a.getId(), a.getDataAndamento(), a.getTitulo(), a.getDescricao(), a.getOrigem(), a.getCriadoPorUsuarioId()
+                a.getId(), a.getDataAndamento(), a.getTitulo(), a.getDescricao(), a.getOrigem(), a.getCriadoPorId()
         );
     }
 

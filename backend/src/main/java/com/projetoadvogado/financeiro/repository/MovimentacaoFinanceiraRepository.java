@@ -11,6 +11,6 @@ import java.util.UUID;
 public interface MovimentacaoFinanceiraRepository extends JpaRepository<MovimentacaoFinanceira, UUID> {
 
     @EntityGraph(attributePaths = {"contaBancaria", "categoria", "centroCusto"})
-    List<MovimentacaoFinanceira> findAllByDataMovimentacaoBetweenOrderByDataMovimentacaoDescCreatedAtDesc(
+    List<MovimentacaoFinanceira> findAllByDataMovimentacaoBetweenOrderByDataMovimentacaoDescCriadoEmDesc(
             LocalDate inicio, LocalDate fim);
 }

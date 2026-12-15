@@ -1,13 +1,13 @@
 package com.projetoadvogado.rh.domain;
 
-import com.projetoadvogado.shared.audit.BaseTenantEntity;
+import com.projetoadvogado.shared.audit.EntidadeBaseEscritorio;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 
 @Entity
 @Table(name = "cargos")
-public class Cargo extends BaseTenantEntity {
+public class Cargo extends EntidadeBaseEscritorio {
 
     @Column(name = "nome", nullable = false, length = 120)
     private String nome;

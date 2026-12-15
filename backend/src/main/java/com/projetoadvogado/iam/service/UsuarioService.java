@@ -20,7 +20,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -57,14 +56,14 @@ public class UsuarioService {
 
     @Transactional(readOnly = true)
     public List<UsuarioResponse> listar() {
-        return usuarioRepository.findAllByDeletedAtIsNullOrderByNomeAsc().stream()
+        return usuarioRepository.findAllByExcluidoEmIsNullOrderByNomeAsc().stream()
                 .map(this::toResponse)
                 .toList();
     }
 
     @Transactional(readOnly = true)
     public UsuarioResponse buscarPorId(UUID id) {
-        Usuario u = usuarioRepository.findByIdAndDeletedAtIsNull(id)
+        Usuario u = usuarioRepository.findByIdAndExcluidoEmIsNull(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuario nao encontrado."));
         return toResponse(u);
     }
@@ -72,7 +71,7 @@ public class UsuarioService {
     @Transactional
     public UsuarioResponse criar(UsuarioCreateRequest request) {
         String email = request.email().trim().toLowerCase();
-        if (usuarioRepository.existsByEmailIgnoreCaseAndDeletedAtIsNull(email)) {
+        if (usuarioRepository.existsByEmailIgnoreCaseAndExcluidoEmIsNull(email)) {
             throw new ConflictException("Ja existe um usuario com este e-mail neste escritorio.");
         }
         validateFuncionarioIfPresent(request.funcionarioId());
@@ -80,7 +79,7 @@ public class UsuarioService {
         Usuario usuario = new Usuario();
         usuario.setNome(request.nome().trim());
         usuario.setEmail(email);
-        usuario.setSenhaHash(passwordEncoder.encode(request.senha()));
+        usuario.setSenhaCriptografada(passwordEncoder.encode(request.senha()));
         usuario.setFuncionarioId(request.funcionarioId());
         usuario.setAtivo(true);
         usuario.setGrupos(resolveGrupos(request.grupoIds()));
@@ -90,7 +89,7 @@ public class UsuarioService {
 
     @Transactional
     public UsuarioResponse atualizar(UUID id, UsuarioUpdateRequest request) {
-        Usuario usuario = usuarioRepository.findByIdAndDeletedAtIsNull(id)
+        Usuario usuario = usuarioRepository.findByIdAndExcluidoEmIsNull(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuario nao encontrado."));
 
         if (request.nome() != null && !request.nome().isBlank()) {
@@ -112,7 +111,7 @@ public class UsuarioService {
 
     @Transactional
     public UsuarioResponse definirPermissaoOverride(UUID usuarioId, PermissaoOverrideRequest request) {
-        Usuario usuario = usuarioRepository.findByIdAndDeletedAtIsNull(usuarioId)
+        Usuario usuario = usuarioRepository.findByIdAndExcluidoEmIsNull(usuarioId)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuario nao encontrado."));
         Permissao permissao = permissaoRepository.findByCodigo(request.codigoPermissao())
                 .orElseThrow(() -> new BusinessException("Codigo de permissao invalido: " + request.codigoPermissao()));
@@ -133,7 +132,7 @@ public class UsuarioService {
 
     @Transactional
     public UsuarioResponse alterarAtivo(UUID id, boolean ativo) {
-        Usuario usuario = usuarioRepository.findByIdAndDeletedAtIsNull(id)
+        Usuario usuario = usuarioRepository.findByIdAndExcluidoEmIsNull(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuario nao encontrado."));
         usuario.setAtivo(ativo);
         return toResponse(usuarioRepository.save(usuario));
@@ -141,15 +140,15 @@ public class UsuarioService {
 
     @Transactional
     public void remover(UUID id) {
-        Usuario usuario = usuarioRepository.findByIdAndDeletedAtIsNull(id)
+        Usuario usuario = usuarioRepository.findByIdAndExcluidoEmIsNull(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuario nao encontrado."));
         usuario.setAtivo(false);
-        usuario.setDeletedAt(Instant.now());
+        usuario.marcarExcluido();
         usuarioRepository.save(usuario);
     }
 
     private void validateFuncionarioIfPresent(UUID funcionarioId) {
-        if (funcionarioId != null && funcionarioRepository.findByIdAndDeletedAtIsNull(funcionarioId).isEmpty()) {
+        if (funcionarioId != null && funcionarioRepository.findByIdAndExcluidoEmIsNull(funcionarioId).isEmpty()) {
             throw new BusinessException("Funcionario informado nao existe neste escritorio.");
         }
     }

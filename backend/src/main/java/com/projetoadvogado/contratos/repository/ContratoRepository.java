@@ -11,13 +11,13 @@ import java.util.UUID;
 public interface ContratoRepository extends JpaRepository<Contrato, UUID> {
 
     @EntityGraph(attributePaths = {"cliente", "funcionario"})
-    List<Contrato> findAllByDeletedAtIsNullOrderByDataInicioDesc();
+    List<Contrato> findAllByExcluidoEmIsNullOrderByDataInicioDesc();
 
     @EntityGraph(attributePaths = {"cliente", "funcionario"})
-    List<Contrato> findAllByClienteIdAndDeletedAtIsNullOrderByDataInicioDesc(UUID clienteId);
+    List<Contrato> findAllByClienteIdAndExcluidoEmIsNullOrderByDataInicioDesc(UUID clienteId);
 
     @EntityGraph(attributePaths = {"cliente", "funcionario"})
-    Optional<Contrato> findByIdAndDeletedAtIsNull(UUID id);
+    Optional<Contrato> findByIdAndExcluidoEmIsNull(UUID id);
 
-    boolean existsByNumeroContratoIgnoreCaseAndDeletedAtIsNull(String numeroContrato);
+    boolean existsByNumeroContratoIgnoreCaseAndExcluidoEmIsNull(String numeroContrato);
 }

@@ -1,13 +1,13 @@
 package com.projetoadvogado.financeiro.domain;
 
-import com.projetoadvogado.shared.audit.BaseTenantEntity;
+import com.projetoadvogado.shared.audit.EntidadeBaseEscritorio;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
 
 @Entity
 @Table(name = "contas_bancarias")
-public class ContaBancaria extends BaseTenantEntity {
+public class ContaBancaria extends EntidadeBaseEscritorio {
 
     public enum Tipo { CORRENTE, POUPANCA, CAIXA_INTERNO, CARTAO }
 

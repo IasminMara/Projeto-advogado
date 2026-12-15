@@ -1,6 +1,6 @@
 package com.projetoadvogado.rh.domain;
 
-import com.projetoadvogado.shared.audit.BaseTenantEntity;
+import com.projetoadvogado.shared.audit.EntidadeBaseEscritorio;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
@@ -8,7 +8,7 @@ import java.time.LocalDate;
 
 @Entity
 @Table(name = "funcionario_ocorrencias_rh")
-public class FuncionarioOcorrenciaRh extends BaseTenantEntity {
+public class FuncionarioOcorrenciaRh extends EntidadeBaseEscritorio {
 
     public enum Tipo { FERIAS, ATESTADO, AFASTAMENTO, ADVERTENCIA, BONUS, OUTRO }
     public enum Status { REGISTRADA, APROVADA, CONCLUIDA, CANCELADA }
