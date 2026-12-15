@@ -80,6 +80,8 @@ public final class FinanceiroDtos {
             LocalDate dataEmissao,
             LocalDate dataCompetencia,
             @NotNull(message = "Data de vencimento e obrigatoria") LocalDate dataVencimento,
+            BaseTituloFinanceiro.FormaPagamento formaPagamento,
+            @Size(max = 500) String chaveComprovante,
             String observacoes
     ) {
     }
@@ -89,7 +91,9 @@ public final class FinanceiroDtos {
             @NotNull(message = "Data de pagamento e obrigatoria") LocalDate dataPagamento,
             @NotNull @DecimalMin("0.01") BigDecimal valorPago,
             @DecimalMin("0.00") BigDecimal jurosMulta,
-            @DecimalMin("0.00") BigDecimal desconto
+            @DecimalMin("0.00") BigDecimal desconto,
+            BaseTituloFinanceiro.FormaPagamento formaPagamento,
+            @Size(max = 500) String chaveComprovante
     ) {
     }
 
@@ -112,6 +116,8 @@ public final class FinanceiroDtos {
             LocalDate dataCompetencia,
             LocalDate dataVencimento,
             LocalDate dataPagamento,
+            BaseTituloFinanceiro.FormaPagamento formaPagamento,
+            String chaveComprovante,
             ContaPagar.Status status,
             String observacoes
     ) {
@@ -128,6 +134,8 @@ public final class FinanceiroDtos {
             LocalDate dataEmissao,
             LocalDate dataCompetencia,
             @NotNull(message = "Data de vencimento e obrigatoria") LocalDate dataVencimento,
+            BaseTituloFinanceiro.FormaPagamento formaPagamento,
+            @Size(max = 500) String chaveComprovante,
             String observacoes
     ) {
     }
@@ -135,7 +143,9 @@ public final class FinanceiroDtos {
     public record BaixaContaReceberRequest(
             @NotNull(message = "Conta bancaria e obrigatoria") UUID contaBancariaId,
             @NotNull(message = "Data de recebimento e obrigatoria") LocalDate dataRecebimento,
-            @NotNull @DecimalMin("0.01") BigDecimal valorRecebido
+            @NotNull @DecimalMin("0.01") BigDecimal valorRecebido,
+            BaseTituloFinanceiro.FormaPagamento formaPagamento,
+            @Size(max = 500) String chaveComprovante
     ) {
     }
 
@@ -154,6 +164,8 @@ public final class FinanceiroDtos {
             LocalDate dataCompetencia,
             LocalDate dataVencimento,
             LocalDate dataRecebimento,
+            BaseTituloFinanceiro.FormaPagamento formaPagamento,
+            String chaveComprovante,
             ContaReceber.Status status,
             String observacoes
     ) {

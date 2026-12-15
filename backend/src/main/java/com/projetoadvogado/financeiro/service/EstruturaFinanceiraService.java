@@ -4,6 +4,7 @@ import com.projetoadvogado.financeiro.domain.*;
 import com.projetoadvogado.financeiro.dto.FinanceiroDtos.*;
 import com.projetoadvogado.financeiro.repository.*;
 import com.projetoadvogado.shared.exception.ConflictException;
+import com.projetoadvogado.shared.validation.DocumentoBrValidator;
 import com.projetoadvogado.shared.exception.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -45,7 +46,7 @@ public class EstruturaFinanceiraService {
 
     @Transactional
     public FornecedorResponse criarFornecedor(FornecedorRequest req) {
-        String doc = req.cpfCnpj().replaceAll("\\D", "");
+        String doc = DocumentoBrValidator.normalizarEValidarCpfOuCnpj(req.cpfCnpj());
         if (fornecedorRepository.existsByCpfCnpjAndExcluidoEmIsNull(doc)) {
             throw new ConflictException("Ja existe um fornecedor cadastrado com este CPF/CNPJ.");
         }

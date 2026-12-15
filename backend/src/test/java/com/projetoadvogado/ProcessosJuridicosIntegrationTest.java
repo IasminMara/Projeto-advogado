@@ -31,7 +31,7 @@ class ProcessosJuridicosIntegrationTest {
         String tokenB = registrarEscritorio("Escritorio Proc B", "procb." + System.nanoTime() + "@adv.com");
 
         // 1. Criar cliente no Escritorio A
-        String docCli = String.format("%011d", Math.abs(UUID.randomUUID().hashCode()) % 1000000000L);
+        String docCli = TestDocumentoHelper.gerarCpfValido();
         MvcResult cliRes = mockMvc.perform(post("/api/v1/clientes")
                         .header("Authorization", "Bearer " + tokenA)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -205,7 +205,7 @@ class ProcessosJuridicosIntegrationTest {
     }
 
     private String registrarEscritorio(String razao, String email) throws Exception {
-        String cnpj = String.format("22333444%06d", Math.abs(UUID.randomUUID().hashCode()) % 1000000);
+        String cnpj = TestDocumentoHelper.gerarCnpjValido();
         MvcResult res = mockMvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""

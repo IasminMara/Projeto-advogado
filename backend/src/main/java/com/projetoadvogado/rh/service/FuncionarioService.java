@@ -12,6 +12,7 @@ import com.projetoadvogado.shared.audit.AuditService;
 import com.projetoadvogado.shared.exception.ConflictException;
 import com.projetoadvogado.shared.exception.ResourceNotFoundException;
 import com.projetoadvogado.shared.security.AuthenticatedUser;
+import com.projetoadvogado.shared.validation.DocumentoBrValidator;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -66,7 +67,7 @@ public class FuncionarioService {
 
     @Transactional
     public FuncionarioResponse criar(FuncionarioRequest req) {
-        String doc = req.cpfCnpj().replaceAll("\\D", "");
+        String doc = DocumentoBrValidator.normalizarEValidarCpfOuCnpj(req.cpfCnpj());
         if (funcionarioRepository.existsByCpfCnpjAndExcluidoEmIsNull(doc)) {
             throw new ConflictException("Ja existe um funcionario cadastrado com este CPF/CNPJ no escritorio.");
         }
@@ -81,7 +82,7 @@ public class FuncionarioService {
     public FuncionarioResponse atualizar(UUID id, FuncionarioRequest req) {
         Funcionario f = funcionarioRepository.findByIdAndExcluidoEmIsNull(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Funcionario nao encontrado."));
-        String doc = req.cpfCnpj().replaceAll("\\D", "");
+        String doc = DocumentoBrValidator.normalizarEValidarCpfOuCnpj(req.cpfCnpj());
         applyFields(f, req, doc);
         return toResponse(funcionarioRepository.save(f), AuthenticatedUser.hasPermission("RH:VER_REMUNERACAO"));
     }

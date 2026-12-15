@@ -134,4 +134,50 @@ public class ProcessoController {
     public PrazoResponse criarPrazo(@PathVariable UUID id, @Valid @RequestBody PrazoRequest request) {
         return service.criarPrazo(id, request);
     }
+
+    @GetMapping("/{id}/responsaveis")
+    @PreAuthorize("hasAuthority('PROCESSO:LER')")
+    @Operation(summary = "Listar equipe de advogados/estagiarios vinculados ao processo")
+    public List<ResponsavelResponse> listarResponsaveis(@PathVariable UUID id) {
+        return service.listarResponsaveis(id);
+    }
+
+    @PostMapping("/{id}/responsaveis")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAuthority('PROCESSO:EDITAR')")
+    @Operation(summary = "Adicionar advogado/estagiario na equipe do processo")
+    public ResponsavelResponse adicionarResponsavel(@PathVariable UUID id, @Valid @RequestBody ResponsavelRequest request) {
+        return service.adicionarResponsavel(id, request);
+    }
+
+    @DeleteMapping("/{id}/responsaveis/{responsavelId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasAuthority('PROCESSO:EDITAR')")
+    @Operation(summary = "Remover membro da equipe do processo (soft delete)")
+    public void removerResponsavel(@PathVariable UUID id, @PathVariable UUID responsavelId) {
+        service.removerResponsavel(id, responsavelId);
+    }
+
+    @GetMapping("/{id}/documentos")
+    @PreAuthorize("hasAuthority('PROCESSO:LER')")
+    @Operation(summary = "Listar documentos e pecas anexados ao processo")
+    public List<DocumentoResponse> listarDocumentos(@PathVariable UUID id) {
+        return service.listarDocumentos(id);
+    }
+
+    @PostMapping("/{id}/documentos")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAuthority('PROCESSO:EDITAR')")
+    @Operation(summary = "Registrar documento ou peca processual")
+    public DocumentoResponse anexarDocumento(@PathVariable UUID id, @Valid @RequestBody DocumentoRequest request) {
+        return service.anexarDocumento(id, request);
+    }
+
+    @DeleteMapping("/{id}/documentos/{documentoId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasAuthority('PROCESSO:EDITAR')")
+    @Operation(summary = "Remover documento do processo (soft delete)")
+    public void removerDocumento(@PathVariable UUID id, @PathVariable UUID documentoId) {
+        service.removerDocumento(id, documentoId);
+    }
 }

@@ -63,8 +63,18 @@ public final class AuthDtos {
     ) {
     }
 
+    public record RefreshTokenRequest(
+            @NotBlank(message = "Refresh token e obrigatorio")
+            String refreshToken,
+
+            @Size(max = 200)
+            String dispositivo
+    ) {
+    }
+
     public record AuthResponse(
             String accessToken,
+            String refreshToken,
             String tokenType,
             long expiresInSeconds,
             UUID usuarioId,

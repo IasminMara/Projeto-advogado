@@ -30,6 +30,12 @@ public class ProcessoParte extends EntidadeBaseEscritorio {
     @Column(name = "papel", nullable = false, length = 30)
     private Papel papel;
 
+    @Column(name = "advogado_nome", length = 200)
+    private String advogadoNome;
+
+    @Column(name = "advogado_oab", length = 40)
+    private String advogadoOab;
+
     @Column(name = "principal", nullable = false)
     private boolean principal = false;
 
@@ -43,6 +49,10 @@ public class ProcessoParte extends EntidadeBaseEscritorio {
     public void setCpfCnpj(String cpfCnpj) { this.cpfCnpj = cpfCnpj; }
     public Papel getPapel() { return papel; }
     public void setPapel(Papel papel) { this.papel = papel; }
+    public String getAdvogadoNome() { return advogadoNome; }
+    public void setAdvogadoNome(String advogadoNome) { this.advogadoNome = advogadoNome; }
+    public String getAdvogadoOab() { return advogadoOab; }
+    public void setAdvogadoOab(String advogadoOab) { this.advogadoOab = advogadoOab; }
     public boolean isPrincipal() { return principal; }
     public void setPrincipal(boolean principal) { this.principal = principal; }
 }

@@ -10,6 +10,8 @@ import com.projetoadvogado.contratos.dto.ContratoDtos.GerarParcelasRequest;
 import com.projetoadvogado.contratos.dto.ContratoDtos.ParcelaResponse;
 import com.projetoadvogado.contratos.repository.ContratoParcelaRepository;
 import com.projetoadvogado.contratos.repository.ContratoRepository;
+import com.projetoadvogado.financeiro.domain.Fornecedor;
+import com.projetoadvogado.financeiro.repository.FornecedorRepository;
 import com.projetoadvogado.rh.domain.Funcionario;
 import com.projetoadvogado.rh.repository.FuncionarioRepository;
 import com.projetoadvogado.shared.exception.BusinessException;
@@ -30,17 +32,20 @@ public class ContratoService {
     private final ContratoRepository contratoRepository;
     private final ContratoParcelaRepository parcelaRepository;
     private final ClienteRepository clienteRepository;
+    private final FornecedorRepository fornecedorRepository;
     private final FuncionarioRepository funcionarioRepository;
 
     public ContratoService(
             ContratoRepository contratoRepository,
             ContratoParcelaRepository parcelaRepository,
             ClienteRepository clienteRepository,
+            FornecedorRepository fornecedorRepository,
             FuncionarioRepository funcionarioRepository
     ) {
         this.contratoRepository = contratoRepository;
         this.parcelaRepository = parcelaRepository;
         this.clienteRepository = clienteRepository;
+        this.fornecedorRepository = fornecedorRepository;
         this.funcionarioRepository = funcionarioRepository;
     }
 
@@ -157,6 +162,10 @@ public class ContratoService {
                 ? clienteRepository.findByIdAndExcluidoEmIsNull(req.clienteId())
                 .orElseThrow(() -> new ResourceNotFoundException("Cliente nao encontrado neste escritorio."))
                 : null;
+        Fornecedor fornecedor = req.fornecedorId() != null
+                ? fornecedorRepository.findByIdAndExcluidoEmIsNull(req.fornecedorId())
+                .orElseThrow(() -> new ResourceNotFoundException("Fornecedor nao encontrado neste escritorio."))
+                : null;
         Funcionario funcionario = req.funcionarioId() != null
                 ? funcionarioRepository.findByIdAndExcluidoEmIsNull(req.funcionarioId())
                 .orElseThrow(() -> new ResourceNotFoundException("Funcionario nao encontrado neste escritorio."))
@@ -165,6 +174,7 @@ public class ContratoService {
         c.setNumeroContrato(numero);
         c.setTipoContrato(req.tipoContrato());
         c.setCliente(cliente);
+        c.setFornecedor(fornecedor);
         c.setFuncionario(funcionario);
         c.setTitulo(req.titulo().trim());
         c.setObjeto(req.objeto());
@@ -189,6 +199,8 @@ public class ContratoService {
                 c.getTipoContrato(),
                 c.getCliente() != null ? c.getCliente().getId() : null,
                 c.getCliente() != null ? c.getCliente().getNomeRazaoSocial() : null,
+                c.getFornecedor() != null ? c.getFornecedor().getId() : null,
+                c.getFornecedor() != null ? c.getFornecedor().getRazaoSocial() : null,
                 c.getFuncionario() != null ? c.getFuncionario().getId() : null,
                 c.getFuncionario() != null ? c.getFuncionario().getNomeCompleto() : null,
                 c.getTitulo(),

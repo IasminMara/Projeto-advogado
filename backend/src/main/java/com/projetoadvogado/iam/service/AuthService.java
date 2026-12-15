@@ -1,19 +1,22 @@
 package com.projetoadvogado.iam.service;
 
+import com.projetoadvogado.financeiro.service.FinanceiroSeedService;
 import com.projetoadvogado.iam.domain.Escritorio;
 import com.projetoadvogado.iam.domain.Grupo;
 import com.projetoadvogado.iam.domain.Permissao;
+import com.projetoadvogado.iam.domain.SessaoAcesso;
 import com.projetoadvogado.iam.domain.Usuario;
 import com.projetoadvogado.iam.dto.AuthDtos.AuthResponse;
 import com.projetoadvogado.iam.dto.AuthDtos.EscritorioResumo;
 import com.projetoadvogado.iam.dto.AuthDtos.LoginRequest;
 import com.projetoadvogado.iam.dto.AuthDtos.MeResponse;
+import com.projetoadvogado.iam.dto.AuthDtos.RefreshTokenRequest;
 import com.projetoadvogado.iam.dto.AuthDtos.RegisterEscritorioRequest;
 import com.projetoadvogado.iam.repository.EscritorioRepository;
 import com.projetoadvogado.iam.repository.GrupoRepository;
 import com.projetoadvogado.iam.repository.PermissaoRepository;
+import com.projetoadvogado.iam.repository.SessaoAcessoRepository;
 import com.projetoadvogado.iam.repository.UsuarioRepository;
-import com.projetoadvogado.financeiro.service.FinanceiroSeedService;
 import com.projetoadvogado.rh.service.RhSeedService;
 import com.projetoadvogado.shared.exception.BusinessException;
 import com.projetoadvogado.shared.exception.ConflictException;
@@ -21,14 +24,22 @@ import com.projetoadvogado.shared.exception.ResourceNotFoundException;
 import com.projetoadvogado.shared.security.AuthenticatedUser;
 import com.projetoadvogado.shared.security.JwtService;
 import com.projetoadvogado.shared.tenancy.TenantContext;
+import com.projetoadvogado.shared.validation.DocumentoBrValidator;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.Base64;
 import java.util.HashSet;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -36,10 +47,14 @@ import java.util.UUID;
 @Service
 public class AuthService {
 
+    private static final long REFRESH_TOKEN_DIAS = 30;
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+
     private final EscritorioRepository escritorioRepository;
     private final PermissaoRepository permissaoRepository;
     private final GrupoRepository grupoRepository;
     private final UsuarioRepository usuarioRepository;
+    private final SessaoAcessoRepository sessaoAcessoRepository;
     private final PermissionResolverService permissionResolverService;
     private final RhSeedService rhSeedService;
     private final FinanceiroSeedService financeiroSeedService;
@@ -52,6 +67,7 @@ public class AuthService {
             PermissaoRepository permissaoRepository,
             GrupoRepository grupoRepository,
             UsuarioRepository usuarioRepository,
+            SessaoAcessoRepository sessaoAcessoRepository,
             PermissionResolverService permissionResolverService,
             RhSeedService rhSeedService,
             FinanceiroSeedService financeiroSeedService,
@@ -63,6 +79,7 @@ public class AuthService {
         this.permissaoRepository = permissaoRepository;
         this.grupoRepository = grupoRepository;
         this.usuarioRepository = usuarioRepository;
+        this.sessaoAcessoRepository = sessaoAcessoRepository;
         this.permissionResolverService = permissionResolverService;
         this.rhSeedService = rhSeedService;
         this.financeiroSeedService = financeiroSeedService;
@@ -73,10 +90,10 @@ public class AuthService {
 
     /**
      * Onboarding de um novo escritorio (tenant) no SaaS:
-     * cria o escritorio, semeia grupos padrao + tipos de vinculo RH e cria o socio administrador.
+     * valida CNPJ, cria escritorio, semeia grupos + RH + Financeiro e emite access + refresh token.
      */
     public AuthResponse registerEscritorio(RegisterEscritorioRequest request) {
-        String normalizedCnpj = normalizeCnpj(request.cnpj());
+        String normalizedCnpj = DocumentoBrValidator.normalizarEValidarCnpj(request.cnpj());
         UUID novoEscritorioId = UUID.randomUUID();
 
         TenantContext.setCurrentTenant(novoEscritorioId);
@@ -98,12 +115,9 @@ public class AuthService {
                 escritorio.setOabSociedade(request.oabSociedade());
                 escritorio = escritorioRepository.saveAndFlush(escritorio);
 
-                // Semeia tipos de vinculo padrao (CLT, Terceiro PJ, Socio, Estagiario, etc.)
                 rhSeedService.seedDefaultTiposVinculo();
-                // Semeia conta bancaria inicial e plano de contas basico
                 financeiroSeedService.seedDefaults();
 
-                // Semeia grupos padrao do escritorio
                 List<Permissao> todasPermissoes = permissaoRepository.findAll();
                 Grupo grupoAdmin = createSeedGrupo("Socio Administrador",
                         "Acesso total ao escritorio", true, new HashSet<>(todasPermissoes));
@@ -114,7 +128,6 @@ public class AuthService {
                 createSeedGrupo("RH", "Gestao de funcionarios e estrutura de RH", true,
                         filterByModules(todasPermissoes, Set.of("RH")));
 
-                // Cria o usuario administrador inicial
                 Usuario admin = new Usuario();
                 admin.setNome(request.adminNome().trim());
                 admin.setEmail(request.adminEmail().trim().toLowerCase());
@@ -124,8 +137,9 @@ public class AuthService {
                 admin.setGrupos(Set.of(grupoAdmin));
                 admin = usuarioRepository.saveAndFlush(admin);
 
+                String refreshToken = criarSessaoRefresh(admin, "Onboarding Web/API");
                 List<String> permissions = permissionResolverService.resolveEffectivePermissions(admin);
-                return buildAuthResponse(admin, escritorio, permissions);
+                return buildAuthResponse(admin, escritorio, permissions, refreshToken);
             });
         } finally {
             TenantContext.clear();
@@ -135,7 +149,7 @@ public class AuthService {
     public AuthResponse login(LoginRequest request) {
         String email = request.email().trim().toLowerCase();
         String cnpj = request.cnpj() != null && !request.cnpj().isBlank()
-                ? normalizeCnpj(request.cnpj())
+                ? DocumentoBrValidator.normalizarEValidarCnpj(request.cnpj())
                 : null;
 
         List<String> tenantIds = transactionTemplate.execute(
@@ -170,9 +184,79 @@ public class AuthService {
                 usuario.setUltimoAcesso(Instant.now());
                 usuarioRepository.save(usuario);
 
+                String refreshToken = criarSessaoRefresh(usuario, "Login API");
                 List<String> permissions = permissionResolverService.resolveEffectivePermissions(usuario);
-                return buildAuthResponse(usuario, escritorio, permissions);
+                return buildAuthResponse(usuario, escritorio, permissions, refreshToken);
             });
+        } finally {
+            TenantContext.clear();
+        }
+    }
+
+    public AuthResponse refresh(RefreshTokenRequest request) {
+        String hash = hashSha256(request.refreshToken().trim());
+        String tenantIdStr = transactionTemplate.execute(
+                status -> sessaoAcessoRepository.findTenantIdByCodigoHash(hash).orElse(null)
+        );
+        if (tenantIdStr == null) {
+            throw new BadCredentialsException("Refresh token invalido ou expirado.");
+        }
+
+        UUID tenantId = UUID.fromString(tenantIdStr);
+        TenantContext.setCurrentTenant(tenantId);
+        try {
+            return transactionTemplate.execute(status -> {
+                SessaoAcesso sessao = sessaoAcessoRepository.findByCodigoRenovacaoCriptografadoAndExcluidoEmIsNull(hash)
+                        .orElseThrow(() -> new BadCredentialsException("Refresh token invalido ou expirado."));
+
+                if (sessao.isRevogada() || sessao.getExpiraEm().isBefore(Instant.now())) {
+                    throw new BadCredentialsException("Refresh token revogado ou expirado. Faca login novamente.");
+                }
+
+                Usuario usuario = usuarioRepository.findByIdAndExcluidoEmIsNull(sessao.getUsuario().getId())
+                        .orElseThrow(() -> new BadCredentialsException("Usuario nao encontrado."));
+                if (!usuario.isAtivo()) {
+                    throw new BadCredentialsException("Usuario desativado.");
+                }
+                Escritorio escritorio = escritorioRepository.findById(tenantId)
+                        .orElseThrow(() -> new BadCredentialsException("Escritorio nao encontrado."));
+
+                // Rotacao segura: revoga a sessao usada e emite uma nova
+                sessao.setRevogada(true);
+                sessaoAcessoRepository.save(sessao);
+
+                String dispositivo = (request.dispositivo() != null && !request.dispositivo().isBlank())
+                        ? request.dispositivo().trim()
+                        : sessao.getDispositivo();
+                String novoRefreshToken = criarSessaoRefresh(usuario, dispositivo);
+
+                usuario.setUltimoAcesso(Instant.now());
+                usuarioRepository.save(usuario);
+
+                List<String> permissions = permissionResolverService.resolveEffectivePermissions(usuario);
+                return buildAuthResponse(usuario, escritorio, permissions, novoRefreshToken);
+            });
+        } finally {
+            TenantContext.clear();
+        }
+    }
+
+    public void logout(RefreshTokenRequest request) {
+        String hash = hashSha256(request.refreshToken().trim());
+        String tenantIdStr = transactionTemplate.execute(
+                status -> sessaoAcessoRepository.findTenantIdByCodigoHash(hash).orElse(null)
+        );
+        if (tenantIdStr == null) {
+            return;
+        }
+        TenantContext.setCurrentTenant(UUID.fromString(tenantIdStr));
+        try {
+            transactionTemplate.executeWithoutResult(status ->
+                    sessaoAcessoRepository.findByCodigoRenovacaoCriptografadoAndExcluidoEmIsNull(hash)
+                            .ifPresent(s -> {
+                                s.setRevogada(true);
+                                sessaoAcessoRepository.save(s);
+                            }));
         } finally {
             TenantContext.clear();
         }
@@ -205,6 +289,30 @@ public class AuthService {
         );
     }
 
+    private String criarSessaoRefresh(Usuario usuario, String dispositivo) {
+        byte[] bytes = new byte[32];
+        SECURE_RANDOM.nextBytes(bytes);
+        String tokenPlano = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+
+        SessaoAcesso sessao = new SessaoAcesso();
+        sessao.setUsuario(usuario);
+        sessao.setCodigoRenovacaoCriptografado(hashSha256(tokenPlano));
+        sessao.setDispositivo(dispositivo);
+        sessao.setExpiraEm(Instant.now().plus(REFRESH_TOKEN_DIAS, ChronoUnit.DAYS));
+        sessao.setRevogada(false);
+        sessaoAcessoRepository.save(sessao);
+        return tokenPlano;
+    }
+
+    private String hashSha256(String valor) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            return HexFormat.of().formatHex(md.digest(valor.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("Algoritmo SHA-256 indisponivel.", ex);
+        }
+    }
+
     private Grupo createSeedGrupo(String nome, String descricao, boolean padrao, Set<Permissao> permissoes) {
         Grupo g = new Grupo();
         g.setNome(nome);
@@ -225,7 +333,9 @@ public class AuthService {
         return filtered;
     }
 
-    private AuthResponse buildAuthResponse(Usuario usuario, Escritorio escritorio, List<String> permissions) {
+    private AuthResponse buildAuthResponse(
+            Usuario usuario, Escritorio escritorio, List<String> permissions, String refreshToken
+    ) {
         String token = jwtService.generateAccessToken(
                 usuario.getId(),
                 escritorio.getId(),
@@ -240,6 +350,7 @@ public class AuthService {
 
         return new AuthResponse(
                 token,
+                refreshToken,
                 "Bearer",
                 jwtService.getAccessTokenExpirationSeconds(),
                 usuario.getId(),
@@ -253,9 +364,5 @@ public class AuthService {
 
     private EscritorioResumo toEscritorioResumo(Escritorio e) {
         return new EscritorioResumo(e.getId(), e.getRazaoSocial(), e.getNomeFantasia(), e.getCnpj(), e.getPlano());
-    }
-
-    private String normalizeCnpj(String raw) {
-        return raw.replaceAll("\\D", "");
     }
 }

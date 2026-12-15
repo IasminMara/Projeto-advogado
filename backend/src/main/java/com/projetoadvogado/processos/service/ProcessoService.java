@@ -25,6 +25,8 @@ public class ProcessoService {
     private final ProcessoParteRepository parteRepository;
     private final ProcessoAndamentoRepository andamentoRepository;
     private final ProcessoPrazoRepository prazoRepository;
+    private final ProcessoResponsavelRepository responsavelRepository;
+    private final ProcessoDocumentoRepository documentoRepository;
     private final ClienteRepository clienteRepository;
     private final ContratoRepository contratoRepository;
     private final FuncionarioRepository funcionarioRepository;
@@ -34,6 +36,8 @@ public class ProcessoService {
             ProcessoParteRepository parteRepository,
             ProcessoAndamentoRepository andamentoRepository,
             ProcessoPrazoRepository prazoRepository,
+            ProcessoResponsavelRepository responsavelRepository,
+            ProcessoDocumentoRepository documentoRepository,
             ClienteRepository clienteRepository,
             ContratoRepository contratoRepository,
             FuncionarioRepository funcionarioRepository
@@ -42,6 +46,8 @@ public class ProcessoService {
         this.parteRepository = parteRepository;
         this.andamentoRepository = andamentoRepository;
         this.prazoRepository = prazoRepository;
+        this.responsavelRepository = responsavelRepository;
+        this.documentoRepository = documentoRepository;
         this.clienteRepository = clienteRepository;
         this.contratoRepository = contratoRepository;
         this.funcionarioRepository = funcionarioRepository;
@@ -129,8 +135,87 @@ public class ProcessoService {
         parte.setNome(req.nome().trim());
         parte.setCpfCnpj(req.cpfCnpj());
         parte.setPapel(req.papel());
+        parte.setAdvogadoNome(req.advogadoNome());
+        parte.setAdvogadoOab(req.advogadoOab());
         parte.setPrincipal(Boolean.TRUE.equals(req.principal()));
         return toParteResponse(parteRepository.save(parte));
+    }
+
+    // --- Equipe do Processo (processo_responsaveis N:N) ---
+
+    @Transactional(readOnly = true)
+    public List<ResponsavelResponse> listarResponsaveis(UUID processoId) {
+        requireProcesso(processoId);
+        return responsavelRepository.findAllByProcessoIdAndExcluidoEmIsNullOrderByCriadoEmAsc(processoId)
+                .stream().map(this::toResponsavelResponse).toList();
+    }
+
+    @Transactional
+    public ResponsavelResponse adicionarResponsavel(UUID processoId, ResponsavelRequest req) {
+        Processo p = requireProcesso(processoId);
+        Funcionario func = funcionarioRepository.findByIdAndExcluidoEmIsNull(req.funcionarioId())
+                .orElseThrow(() -> new ResourceNotFoundException("Funcionario nao encontrado."));
+
+        ProcessoResponsavel existente = responsavelRepository
+                .findByProcessoIdAndFuncionarioId(processoId, func.getId())
+                .orElse(null);
+        if (existente != null && existente.getExcluidoEm() == null) {
+            throw new ConflictException("Este funcionario ja faz parte da equipe deste processo.");
+        }
+
+        ProcessoResponsavel pr = new ProcessoResponsavel();
+        pr.setProcesso(p);
+        pr.setFuncionario(func);
+        pr.setPapel(req.papel() != null ? req.papel() : ProcessoResponsavel.Papel.CO_RESPONSAVEL);
+        return toResponsavelResponse(responsavelRepository.save(pr));
+    }
+
+    @Transactional
+    public void removerResponsavel(UUID processoId, UUID responsavelId) {
+        requireProcesso(processoId);
+        ProcessoResponsavel pr = responsavelRepository
+                .findByIdAndProcessoIdAndExcluidoEmIsNull(responsavelId, processoId)
+                .orElseThrow(() -> new ResourceNotFoundException("Responsavel do processo nao encontrado."));
+        pr.marcarExcluido();
+        responsavelRepository.save(pr);
+    }
+
+    // --- Documentos / Pecas do Processo (processo_documentos) ---
+
+    @Transactional(readOnly = true)
+    public List<DocumentoResponse> listarDocumentos(UUID processoId) {
+        requireProcesso(processoId);
+        return documentoRepository.findAllByProcessoIdAndExcluidoEmIsNullOrderByCriadoEmDesc(processoId)
+                .stream().map(this::toDocumentoResponse).toList();
+    }
+
+    @Transactional
+    public DocumentoResponse anexarDocumento(UUID processoId, DocumentoRequest req) {
+        Processo p = requireProcesso(processoId);
+        ProcessoAndamento andamento = req.andamentoId() != null
+                ? andamentoRepository.findById(req.andamentoId())
+                .orElseThrow(() -> new ResourceNotFoundException("Andamento nao encontrado."))
+                : null;
+
+        ProcessoDocumento doc = new ProcessoDocumento();
+        doc.setProcesso(p);
+        doc.setAndamento(andamento);
+        doc.setNomeArquivo(req.nomeArquivo().trim());
+        doc.setTipoPeca(req.tipoPeca().trim());
+        doc.setChaveArquivo(req.chaveArquivo().trim());
+        doc.setTipoConteudo(req.tipoConteudo());
+        doc.setTamanhoEmBytes(req.tamanhoEmBytes());
+        return toDocumentoResponse(documentoRepository.save(doc));
+    }
+
+    @Transactional
+    public void removerDocumento(UUID processoId, UUID documentoId) {
+        requireProcesso(processoId);
+        ProcessoDocumento doc = documentoRepository
+                .findByIdAndProcessoIdAndExcluidoEmIsNull(documentoId, processoId)
+                .orElseThrow(() -> new ResourceNotFoundException("Documento do processo nao encontrado."));
+        doc.marcarExcluido();
+        documentoRepository.save(doc);
     }
 
     @Transactional(readOnly = true)
@@ -239,7 +324,33 @@ public class ProcessoService {
                 pp.getNome(),
                 pp.getCpfCnpj(),
                 pp.getPapel(),
+                pp.getAdvogadoNome(),
+                pp.getAdvogadoOab(),
                 pp.isPrincipal()
+        );
+    }
+
+    private ResponsavelResponse toResponsavelResponse(ProcessoResponsavel pr) {
+        return new ResponsavelResponse(
+                pr.getId(),
+                pr.getProcesso().getId(),
+                pr.getFuncionario().getId(),
+                pr.getFuncionario().getNomeCompleto(),
+                pr.getPapel()
+        );
+    }
+
+    private DocumentoResponse toDocumentoResponse(ProcessoDocumento d) {
+        return new DocumentoResponse(
+                d.getId(),
+                d.getProcesso().getId(),
+                d.getAndamento() != null ? d.getAndamento().getId() : null,
+                d.getNomeArquivo(),
+                d.getTipoPeca(),
+                d.getChaveArquivo(),
+                d.getTipoConteudo(),
+                d.getTamanhoEmBytes(),
+                d.getCriadoEm()
         );
     }
 

@@ -153,7 +153,7 @@ class RhAvancadoEAuditoriaIntegrationTest {
     }
 
     private String registrar(String razao, String email) throws Exception {
-        String cnpj = String.format("66777888%06d", Math.abs(UUID.randomUUID().hashCode()) % 1000000);
+        String cnpj = TestDocumentoHelper.gerarCnpjValido();
         MvcResult res = mockMvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -171,7 +171,7 @@ class RhAvancadoEAuditoriaIntegrationTest {
     }
 
     private String criarFuncionario(String token, String tvId, String nome, double salario, int diaPag) throws Exception {
-        String cpf = String.format("%011d", Math.abs(UUID.randomUUID().hashCode()) % 1000000000L);
+        String cpf = TestDocumentoHelper.gerarCpfValido();
         String body = String.format(Locale.US, """
                 {
                   "tipoVinculoId": "%s",

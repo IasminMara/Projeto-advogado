@@ -121,6 +121,8 @@ public class ContasPagarService {
         cp.setDataEmissao(req.dataEmissao() != null ? req.dataEmissao() : hoje);
         cp.setDataCompetencia(req.dataCompetencia() != null ? req.dataCompetencia() : req.dataVencimento());
         cp.setDataVencimento(req.dataVencimento());
+        cp.setFormaPagamento(req.formaPagamento());
+        cp.setChaveComprovante(req.chaveComprovante());
         cp.setObservacoes(req.observacoes());
     }
 
@@ -149,6 +151,12 @@ public class ContasPagarService {
         cp.setDesconto(cp.getDesconto().add(desconto));
         cp.setValorPago(cp.getValorPago().add(req.valorPago()));
         cp.setDataPagamento(req.dataPagamento());
+        if (req.formaPagamento() != null) {
+            cp.setFormaPagamento(req.formaPagamento());
+        }
+        if (req.chaveComprovante() != null && !req.chaveComprovante().isBlank()) {
+            cp.setChaveComprovante(req.chaveComprovante().trim());
+        }
 
         if (cp.getSaldoEmAberto().compareTo(BigDecimal.ZERO) <= 0) {
             cp.setStatus(ContaPagar.Status.PAGO);
@@ -228,6 +236,8 @@ public class ContasPagarService {
                 cp.getDataCompetencia(),
                 cp.getDataVencimento(),
                 cp.getDataPagamento(),
+                cp.getFormaPagamento(),
+                cp.getChaveComprovante(),
                 cp.getStatus(),
                 cp.getObservacoes()
         );
