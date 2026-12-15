@@ -1,6 +1,7 @@
 package com.projetoadvogado.clientes.dto;
 
 import com.projetoadvogado.clientes.domain.Cliente;
+import com.projetoadvogado.clientes.domain.ClienteContato;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -29,6 +30,9 @@ public final class ClienteDtos {
             @Size(min = 11, max = 18)
             String cpfCnpj,
 
+            @Size(max = 40)
+            String rgIe,
+
             @Email @Size(max = 180)
             String email,
 
@@ -48,6 +52,7 @@ public final class ClienteDtos {
             String nomeRazaoSocial,
             String nomeFantasia,
             String cpfCnpj,
+            String rgIe,
             String email,
             String telefone,
             Map<String, Object> endereco,
@@ -55,6 +60,31 @@ public final class ClienteDtos {
             String responsavelNome,
             Cliente.Status status,
             String observacoes
+    ) {
+    }
+
+    public record ContatoRequest(
+            @NotBlank(message = "Nome do contato e obrigatorio")
+            @Size(max = 180)
+            String nome,
+
+            ClienteContato.CargoFuncao cargoFuncao,
+            @Email @Size(max = 180) String email,
+            @Size(max = 30) String telefone,
+            @Size(max = 30) String whatsapp,
+            Boolean principal
+    ) {
+    }
+
+    public record ContatoResponse(
+            UUID id,
+            UUID clienteId,
+            String nome,
+            ClienteContato.CargoFuncao cargoFuncao,
+            String email,
+            String telefone,
+            String whatsapp,
+            boolean principal
     ) {
     }
 }

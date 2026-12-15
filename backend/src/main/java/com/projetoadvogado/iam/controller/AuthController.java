@@ -3,6 +3,7 @@ package com.projetoadvogado.iam.controller;
 import com.projetoadvogado.iam.dto.AuthDtos.AuthResponse;
 import com.projetoadvogado.iam.dto.AuthDtos.LoginRequest;
 import com.projetoadvogado.iam.dto.AuthDtos.MeResponse;
+import com.projetoadvogado.iam.dto.AuthDtos.RefreshTokenRequest;
 import com.projetoadvogado.iam.dto.AuthDtos.RegisterEscritorioRequest;
 import com.projetoadvogado.iam.service.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -33,6 +34,19 @@ public class AuthController {
     @Operation(summary = "Autenticar usuario e obter token JWT")
     public AuthResponse login(@Valid @RequestBody LoginRequest request) {
         return authService.login(request);
+    }
+
+    @PostMapping("/refresh")
+    @Operation(summary = "Renovar token JWT usando refresh token (com rotacao segura)")
+    public AuthResponse refresh(@Valid @RequestBody RefreshTokenRequest request) {
+        return authService.refresh(request);
+    }
+
+    @PostMapping("/logout")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Revogar sessao de acesso (logout do dispositivo)")
+    public void logout(@Valid @RequestBody RefreshTokenRequest request) {
+        authService.logout(request);
     }
 
     @GetMapping("/me")

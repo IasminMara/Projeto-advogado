@@ -131,6 +131,8 @@ public class ContasReceberService {
         cr.setDataEmissao(req.dataEmissao() != null ? req.dataEmissao() : hoje);
         cr.setDataCompetencia(req.dataCompetencia() != null ? req.dataCompetencia() : req.dataVencimento());
         cr.setDataVencimento(req.dataVencimento());
+        cr.setFormaPagamento(req.formaPagamento());
+        cr.setChaveComprovante(req.chaveComprovante());
         cr.setObservacoes(req.observacoes());
     }
 
@@ -154,6 +156,12 @@ public class ContasReceberService {
 
         cr.setValorRecebido(cr.getValorRecebido().add(req.valorRecebido()));
         cr.setDataRecebimento(req.dataRecebimento());
+        if (req.formaPagamento() != null) {
+            cr.setFormaPagamento(req.formaPagamento());
+        }
+        if (req.chaveComprovante() != null && !req.chaveComprovante().isBlank()) {
+            cr.setChaveComprovante(req.chaveComprovante().trim());
+        }
         cr.setStatus(cr.getSaldoEmAberto().compareTo(BigDecimal.ZERO) <= 0
                 ? ContaReceber.Status.RECEBIDO
                 : ContaReceber.Status.PARCIAL);
@@ -193,6 +201,8 @@ public class ContasReceberService {
                 cr.getDataCompetencia(),
                 cr.getDataVencimento(),
                 cr.getDataRecebimento(),
+                cr.getFormaPagamento(),
+                cr.getChaveComprovante(),
                 cr.getStatus(),
                 cr.getObservacoes()
         );

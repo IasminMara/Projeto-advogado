@@ -10,6 +10,8 @@ import java.time.LocalDate;
 @MappedSuperclass
 public abstract class BaseTituloFinanceiro extends EntidadeBaseEscritorio {
 
+    public enum FormaPagamento { PIX, BOLETO, TRANSFERENCIA, CARTAO, DINHEIRO }
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "contrato_id")
     private Contrato contrato;
@@ -43,6 +45,13 @@ public abstract class BaseTituloFinanceiro extends EntidadeBaseEscritorio {
     @Column(name = "observacoes", columnDefinition = "text")
     private String observacoes;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "forma_pagamento", length = 30)
+    private FormaPagamento formaPagamento;
+
+    @Column(name = "chave_comprovante", length = 500)
+    private String chaveComprovante;
+
     public Contrato getContrato() { return contrato; }
     public void setContrato(Contrato contrato) { this.contrato = contrato; }
     public CategoriaFinanceira getCategoria() { return categoria; }
@@ -63,4 +72,8 @@ public abstract class BaseTituloFinanceiro extends EntidadeBaseEscritorio {
     public void setDataVencimento(LocalDate dataVencimento) { this.dataVencimento = dataVencimento; }
     public String getObservacoes() { return observacoes; }
     public void setObservacoes(String observacoes) { this.observacoes = observacoes; }
+    public FormaPagamento getFormaPagamento() { return formaPagamento; }
+    public void setFormaPagamento(FormaPagamento formaPagamento) { this.formaPagamento = formaPagamento; }
+    public String getChaveComprovante() { return chaveComprovante; }
+    public void setChaveComprovante(String chaveComprovante) { this.chaveComprovante = chaveComprovante; }
 }

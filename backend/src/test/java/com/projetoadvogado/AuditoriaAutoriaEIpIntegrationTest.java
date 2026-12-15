@@ -33,7 +33,7 @@ class AuditoriaAutoriaEIpIntegrationTest {
 
     @Test
     void devePreencherAutomaticamenteQuemCriouAlterouApagouEosTresIps() throws Exception {
-        String cnpj = String.format("77888999%06d", Math.abs(UUID.randomUUID().hashCode()) % 1000000);
+        String cnpj = TestDocumentoHelper.gerarCnpjValido();
         String email = "auditoria7." + System.nanoTime() + "@adv.com";
 
         // 1. Registrar escritorio informando IP de origem
@@ -64,7 +64,7 @@ class AuditoriaAutoriaEIpIntegrationTest {
         assertThat(escRow.get("ip_criacao")).isEqualTo("198.51.100.1");
 
         // 2. CRIAR cliente a partir do IP 203.0.113.10
-        String cpf = String.format("%011d", Math.abs(UUID.randomUUID().hashCode()) % 1000000000L);
+        String cpf = TestDocumentoHelper.gerarCpfValido();
         MvcResult cliRes = mockMvc.perform(post("/api/v1/clientes")
                         .header("Authorization", "Bearer " + token)
                         .header("X-Forwarded-For", "203.0.113.10")

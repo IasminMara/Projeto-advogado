@@ -23,6 +23,7 @@ public final class ContratoDtos {
             Contrato.TipoContrato tipoContrato,
 
             UUID clienteId,
+            UUID fornecedorId,
             UUID funcionarioId,
 
             @NotBlank(message = "Titulo do contrato e obrigatorio")
@@ -74,6 +75,8 @@ public final class ContratoDtos {
             Contrato.TipoContrato tipoContrato,
             UUID clienteId,
             String clienteNome,
+            UUID fornecedorId,
+            String fornecedorNome,
             UUID funcionarioId,
             String funcionarioNome,
             String titulo,

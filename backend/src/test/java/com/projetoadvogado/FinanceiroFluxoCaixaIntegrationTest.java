@@ -151,7 +151,7 @@ class FinanceiroFluxoCaixaIntegrationTest {
     }
 
     private String registrarEscritorio(String razao, String email) throws Exception {
-        String cnpj = String.format("33444555%06d", Math.abs(UUID.randomUUID().hashCode()) % 1000000);
+        String cnpj = TestDocumentoHelper.gerarCnpjValido();
         MvcResult res = mockMvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""

@@ -28,6 +28,9 @@ public class Cliente extends EntidadeBaseEscritorio {
     @Column(name = "cpf_cnpj", nullable = false, length = 18)
     private String cpfCnpj;
 
+    @Column(name = "rg_ie", length = 40)
+    private String rgIe;
+
     @Column(name = "email", length = 180)
     private String email;
 
@@ -57,6 +60,8 @@ public class Cliente extends EntidadeBaseEscritorio {
     public void setNomeFantasia(String nomeFantasia) { this.nomeFantasia = nomeFantasia; }
     public String getCpfCnpj() { return cpfCnpj; }
     public void setCpfCnpj(String cpfCnpj) { this.cpfCnpj = cpfCnpj; }
+    public String getRgIe() { return rgIe; }
+    public void setRgIe(String rgIe) { this.rgIe = rgIe; }
     public String getEmail() { return email; }
     public void setEmail(String email) { this.email = email; }
     public String getTelefone() { return telefone; }

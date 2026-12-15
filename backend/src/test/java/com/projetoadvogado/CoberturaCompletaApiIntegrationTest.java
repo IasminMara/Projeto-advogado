@@ -27,7 +27,7 @@ class CoberturaCompletaApiIntegrationTest {
 
     @Test
     void deveCobrirFluxosDeIamRhClientesContratosFinanceiroEExcecoes() throws Exception {
-        String cnpj = String.format("88999111%06d", Math.abs(UUID.randomUUID().hashCode()) % 1000000);
+        String cnpj = TestDocumentoHelper.gerarCnpjValido();
         String adminEmail = "full." + System.nanoTime() + "@escritorio.com.br";
         String token = registrar(cnpj, adminEmail);
 
@@ -160,7 +160,7 @@ class CoberturaCompletaApiIntegrationTest {
         mockMvc.perform(get("/api/v1/rh/cargos").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk());
 
-        String cpfFunc = String.format("%011d", Math.abs(UUID.randomUUID().hashCode()) % 1000000000L);
+        String cpfFunc = TestDocumentoHelper.gerarCpfValido();
         MvcResult funcRes = mockMvc.perform(post("/api/v1/rh/funcionarios")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -210,7 +210,7 @@ class CoberturaCompletaApiIntegrationTest {
                 .andExpect(jsonPath("$.status").value("DESLIGADO"));
 
         // --- Clientes & Contratos CRUD ---
-        String cpfCli = String.format("%011d", Math.abs(UUID.randomUUID().hashCode()) % 1000000000L);
+        String cpfCli = TestDocumentoHelper.gerarCpfValido();
         MvcResult cliRes = mockMvc.perform(post("/api/v1/clientes")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -287,7 +287,7 @@ class CoberturaCompletaApiIntegrationTest {
                 .andExpect(status().isNoContent());
 
         // --- Financeiro: Fornecedor, ContaBancaria, Categoria, CentroCusto, Parcial, Cancelar, Movimentacoes ---
-        String cnpjForn = String.format("99888777%06d", Math.abs(UUID.randomUUID().hashCode()) % 1000000);
+        String cnpjForn = TestDocumentoHelper.gerarCnpjValido();
         MvcResult fornRes = mockMvc.perform(post("/api/v1/financeiro/fornecedores")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)

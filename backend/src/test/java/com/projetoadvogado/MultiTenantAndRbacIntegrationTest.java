@@ -32,8 +32,8 @@ class MultiTenantAndRbacIntegrationTest {
     void deveIsolarTenantsValidarRbacEDocumentarSwagger() throws Exception {
         String suffixA = UUID.randomUUID().toString().substring(0, 6).replaceAll("[^0-9]", "1");
         String suffixB = UUID.randomUUID().toString().substring(0, 6).replaceAll("[^0-9]", "2");
-        String cnpjA = String.format("11222333%06d", Math.abs(UUID.randomUUID().hashCode()) % 1000000);
-        String cnpjB = String.format("44555666%06d", Math.abs(UUID.randomUUID().hashCode()) % 1000000);
+        String cnpjA = TestDocumentoHelper.gerarCnpjValido();
+        String cnpjB = TestDocumentoHelper.gerarCnpjValido();
         String emailA = "socio." + suffixA + "." + System.nanoTime() + "@silvaadv.com.br";
         String emailB = "socio." + suffixB + "." + System.nanoTime() + "@souzaadv.com.br";
 
@@ -97,7 +97,7 @@ class MultiTenantAndRbacIntegrationTest {
         assertThat(cltId).isNotNull();
 
         // 4. Criar Funcionario CLT no Escritorio A
-        String cpf = String.format("%011d", Math.abs(UUID.randomUUID().hashCode()) % 1000000000L);
+        String cpf = TestDocumentoHelper.gerarCpfValido();
         String funcReq = """
                 {
                   "tipoVinculoId": "%s",

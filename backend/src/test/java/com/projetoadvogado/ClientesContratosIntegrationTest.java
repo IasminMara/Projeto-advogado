@@ -32,7 +32,7 @@ class ClientesContratosIntegrationTest {
         String tokenB = registrarEscritorio("Escritorio Beta", "beta." + System.nanoTime() + "@adv.com");
 
         // 1. Cadastrar Cliente PJ no Escritorio A
-        String cnpjCliente = String.format("55666777%06d", Math.abs(UUID.randomUUID().hashCode()) % 1000000);
+        String cnpjCliente = TestDocumentoHelper.gerarCnpjValido();
         MvcResult cliRes = mockMvc.perform(post("/api/v1/clientes")
                         .header("Authorization", "Bearer " + tokenA)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -100,7 +100,7 @@ class ClientesContratosIntegrationTest {
     }
 
     private String registrarEscritorio(String razao, String email) throws Exception {
-        String cnpj = String.format("77888999%06d", Math.abs(UUID.randomUUID().hashCode()) % 1000000);
+        String cnpj = TestDocumentoHelper.gerarCnpjValido();
         MvcResult res = mockMvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""

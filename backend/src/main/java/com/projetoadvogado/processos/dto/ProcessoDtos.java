@@ -54,6 +54,8 @@ public final class ProcessoDtos {
             @NotBlank @Size(max = 200) String nome,
             @Size(max = 18) String cpfCnpj,
             @NotNull ProcessoParte.Papel papel,
+            @Size(max = 200) String advogadoNome,
+            @Size(max = 40) String advogadoOab,
             Boolean principal
     ) {
     }
@@ -64,7 +66,47 @@ public final class ProcessoDtos {
             String nome,
             String cpfCnpj,
             ProcessoParte.Papel papel,
+            String advogadoNome,
+            String advogadoOab,
             boolean principal
+    ) {
+    }
+
+    public record ResponsavelRequest(
+            @NotNull(message = "Funcionario e obrigatorio") UUID funcionarioId,
+            ProcessoResponsavel.Papel papel
+    ) {
+    }
+
+    public record ResponsavelResponse(
+            UUID id,
+            UUID processoId,
+            UUID funcionarioId,
+            String funcionarioNome,
+            ProcessoResponsavel.Papel papel
+    ) {
+    }
+
+    public record DocumentoRequest(
+            UUID andamentoId,
+            @NotBlank @Size(max = 255) String nomeArquivo,
+            @NotBlank @Size(max = 60) String tipoPeca,
+            @NotBlank @Size(max = 500) String chaveArquivo,
+            @Size(max = 120) String tipoConteudo,
+            Long tamanhoEmBytes
+    ) {
+    }
+
+    public record DocumentoResponse(
+            UUID id,
+            UUID processoId,
+            UUID andamentoId,
+            String nomeArquivo,
+            String tipoPeca,
+            String chaveArquivo,
+            String tipoConteudo,
+            Long tamanhoEmBytes,
+            Instant criadoEm
     ) {
     }
 

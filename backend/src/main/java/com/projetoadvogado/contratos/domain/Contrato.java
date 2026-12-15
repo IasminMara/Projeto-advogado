@@ -1,6 +1,7 @@
 package com.projetoadvogado.contratos.domain;
 
 import com.projetoadvogado.clientes.domain.Cliente;
+import com.projetoadvogado.financeiro.domain.Fornecedor;
 import com.projetoadvogado.rh.domain.Funcionario;
 import com.projetoadvogado.shared.audit.EntidadeBaseEscritorio;
 import jakarta.persistence.*;
@@ -34,6 +35,10 @@ public class Contrato extends EntidadeBaseEscritorio {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "cliente_id")
     private Cliente cliente;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "fornecedor_id")
+    private Fornecedor fornecedor;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "funcionario_id")
@@ -80,6 +85,8 @@ public class Contrato extends EntidadeBaseEscritorio {
     public void setTipoContrato(TipoContrato tipoContrato) { this.tipoContrato = tipoContrato; }
     public Cliente getCliente() { return cliente; }
     public void setCliente(Cliente cliente) { this.cliente = cliente; }
+    public Fornecedor getFornecedor() { return fornecedor; }
+    public void setFornecedor(Fornecedor fornecedor) { this.fornecedor = fornecedor; }
     public Funcionario getFuncionario() { return funcionario; }
     public void setFuncionario(Funcionario funcionario) { this.funcionario = funcionario; }
     public String getTitulo() { return titulo; }

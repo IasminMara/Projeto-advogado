@@ -3,6 +3,8 @@ package com.projetoadvogado.clientes.controller;
 import com.projetoadvogado.clientes.domain.Cliente;
 import com.projetoadvogado.clientes.dto.ClienteDtos.ClienteRequest;
 import com.projetoadvogado.clientes.dto.ClienteDtos.ClienteResponse;
+import com.projetoadvogado.clientes.dto.ClienteDtos.ContatoRequest;
+import com.projetoadvogado.clientes.dto.ClienteDtos.ContatoResponse;
 import com.projetoadvogado.clientes.service.ClienteService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -67,5 +69,39 @@ public class ClienteController {
     @Operation(summary = "Inativar/remover cliente (soft delete)")
     public void remover(@PathVariable UUID id) {
         clienteService.remover(id);
+    }
+
+    @GetMapping("/{id}/contatos")
+    @PreAuthorize("hasAuthority('CLIENTE:LER')")
+    @Operation(summary = "Listar contatos vinculados ao cliente (ex.: socio, financeiro, juridico)")
+    public List<ContatoResponse> listarContatos(@PathVariable UUID id) {
+        return clienteService.listarContatos(id);
+    }
+
+    @PostMapping("/{id}/contatos")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAuthority('CLIENTE:GERENCIAR')")
+    @Operation(summary = "Adicionar contato ao cliente")
+    public ContatoResponse adicionarContato(@PathVariable UUID id, @Valid @RequestBody ContatoRequest request) {
+        return clienteService.adicionarContato(id, request);
+    }
+
+    @PutMapping("/{id}/contatos/{contatoId}")
+    @PreAuthorize("hasAuthority('CLIENTE:GERENCIAR')")
+    @Operation(summary = "Atualizar contato do cliente")
+    public ContatoResponse atualizarContato(
+            @PathVariable UUID id,
+            @PathVariable UUID contatoId,
+            @Valid @RequestBody ContatoRequest request
+    ) {
+        return clienteService.atualizarContato(id, contatoId, request);
+    }
+
+    @DeleteMapping("/{id}/contatos/{contatoId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasAuthority('CLIENTE:GERENCIAR')")
+    @Operation(summary = "Remover contato do cliente (soft delete)")
+    public void removerContato(@PathVariable UUID id, @PathVariable UUID contatoId) {
+        clienteService.removerContato(id, contatoId);
     }
 }
