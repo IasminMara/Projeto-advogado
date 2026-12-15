@@ -56,13 +56,12 @@ public final class DocumentoBrValidator {
 
     public static String normalizarEValidarCpfOuCnpj(String raw) {
         String d = apenasDigitos(raw);
-        if (d.length() == 11 && isCpfValido(d)) {
-            return d;
+        boolean valido = (d.length() == 11 && isCpfValido(d))
+                || (d.length() == 14 && isCnpjValido(d));
+        if (!valido) {
+            throw new BusinessException("CPF/CNPJ invalido. Informe um CPF (11 digitos) ou CNPJ (14 digitos) valido.");
         }
-        if (d.length() == 14 && isCnpjValido(d)) {
-            return d;
-        }
-        throw new BusinessException("CPF/CNPJ invalido. Informe um CPF (11 digitos) ou CNPJ (14 digitos) valido.");
+        return d;
     }
 
     private static boolean todosDigitosIguais(String digits) {

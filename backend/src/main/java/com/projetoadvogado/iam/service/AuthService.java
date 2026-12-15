@@ -41,6 +41,7 @@ import java.util.Base64;
 import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -195,14 +196,8 @@ public class AuthService {
 
     public AuthResponse refresh(RefreshTokenRequest request) {
         String hash = hashSha256(request.refreshToken().trim());
-        String tenantIdStr = transactionTemplate.execute(
-                status -> sessaoAcessoRepository.findTenantIdByCodigoHash(hash).orElse(null)
-        );
-        if (tenantIdStr == null) {
-            throw new BadCredentialsException("Refresh token invalido ou expirado.");
-        }
-
-        UUID tenantId = UUID.fromString(tenantIdStr);
+        UUID tenantId = buscarTenantPorHashSessao(hash)
+                .orElseThrow(() -> new BadCredentialsException("Refresh token invalido ou expirado."));
         TenantContext.setCurrentTenant(tenantId);
         try {
             return transactionTemplate.execute(status -> {
@@ -243,13 +238,11 @@ public class AuthService {
 
     public void logout(RefreshTokenRequest request) {
         String hash = hashSha256(request.refreshToken().trim());
-        String tenantIdStr = transactionTemplate.execute(
-                status -> sessaoAcessoRepository.findTenantIdByCodigoHash(hash).orElse(null)
-        );
-        if (tenantIdStr == null) {
+        Optional<UUID> tenantIdOpt = buscarTenantPorHashSessao(hash);
+        if (tenantIdOpt.isEmpty()) {
             return;
         }
-        TenantContext.setCurrentTenant(UUID.fromString(tenantIdStr));
+        TenantContext.setCurrentTenant(tenantIdOpt.get());
         try {
             transactionTemplate.executeWithoutResult(status ->
                     sessaoAcessoRepository.findByCodigoRenovacaoCriptografadoAndExcluidoEmIsNull(hash)
@@ -260,6 +253,13 @@ public class AuthService {
         } finally {
             TenantContext.clear();
         }
+    }
+
+    private Optional<UUID> buscarTenantPorHashSessao(String hash) {
+        Optional<String> encontrado = transactionTemplate.execute(
+                status -> sessaoAcessoRepository.findTenantIdByCodigoHash(hash)
+        );
+        return encontrado.map(UUID::fromString);
     }
 
     @Transactional(readOnly = true)
