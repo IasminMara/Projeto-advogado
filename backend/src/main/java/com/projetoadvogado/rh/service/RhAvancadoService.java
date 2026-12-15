@@ -54,7 +54,7 @@ public class RhAvancadoService {
     @Transactional(readOnly = true)
     public List<HistoricoRemuneracaoResponse> listarHistoricoRemuneracao(UUID funcionarioId) {
         requireFuncionario(funcionarioId);
-        return historicoRepository.findAllByFuncionarioIdOrderByDataVigenciaDescCreatedAtDesc(funcionarioId).stream()
+        return historicoRepository.findAllByFuncionarioIdOrderByDataVigenciaDescCriadoEmDesc(funcionarioId).stream()
                 .map(this::toHistoricoResponse)
                 .toList();
     }
@@ -164,7 +164,7 @@ public class RhAvancadoService {
                 .orElseThrow(() -> new BusinessException("Categoria 2.02 (Prestadores PJ / Terceiros) nao encontrada."));
 
         List<Funcionario> ativos = funcionarioRepository
-                .findAllByStatusAndDeletedAtIsNullOrderByNomeCompletoAsc(FuncionarioStatus.ATIVO);
+                .findAllByStatusAndExcluidoEmIsNullOrderByNomeCompletoAsc(FuncionarioStatus.ATIVO);
 
         int geradas = 0;
         int ignoradas = 0;
@@ -175,7 +175,7 @@ public class RhAvancadoService {
             if (f.getRemuneracaoBase() == null || f.getRemuneracaoBase().compareTo(BigDecimal.ZERO) <= 0) {
                 continue;
             }
-            if (contaPagarRepository.existsByFuncionarioIdAndDataCompetenciaAndDeletedAtIsNull(f.getId(), compInicio)) {
+            if (contaPagarRepository.existsByFuncionarioIdAndDataCompetenciaAndExcluidoEmIsNull(f.getId(), compInicio)) {
                 ignoradas++;
                 continue;
             }
@@ -233,7 +233,7 @@ public class RhAvancadoService {
     }
 
     private Funcionario requireFuncionario(UUID id) {
-        return funcionarioRepository.findByIdAndDeletedAtIsNull(id)
+        return funcionarioRepository.findByIdAndExcluidoEmIsNull(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Funcionario nao encontrado."));
     }
 
@@ -247,7 +247,7 @@ public class RhAvancadoService {
                 h.getValorNovo(),
                 h.getDataVigencia(),
                 h.getMotivo(),
-                h.getCreatedAt()
+                h.getCriadoEm()
         );
     }
 

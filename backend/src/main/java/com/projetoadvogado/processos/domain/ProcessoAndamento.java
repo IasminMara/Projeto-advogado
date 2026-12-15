@@ -1,16 +1,15 @@
 package com.projetoadvogado.processos.domain;
 
-import com.projetoadvogado.shared.audit.BaseTenantEntity;
+import com.projetoadvogado.shared.audit.EntidadeBaseEscritorio;
 import jakarta.persistence.*;
 
 import java.time.Instant;
-import java.util.UUID;
 
 @Entity
 @Table(name = "processo_andamentos")
-public class ProcessoAndamento extends BaseTenantEntity {
+public class ProcessoAndamento extends EntidadeBaseEscritorio {
 
-    public enum Origem { MANUAL, TRIBUNAL_SYNC }
+    public enum Origem { MANUAL, SINCRONIZACAO_TRIBUNAL }
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "processo_id", nullable = false)
@@ -29,9 +28,6 @@ public class ProcessoAndamento extends BaseTenantEntity {
     @Column(name = "origem", nullable = false, length = 30)
     private Origem origem = Origem.MANUAL;
 
-    @Column(name = "criado_por_usuario_id")
-    private UUID criadoPorUsuarioId;
-
     public Processo getProcesso() { return processo; }
     public void setProcesso(Processo processo) { this.processo = processo; }
     public Instant getDataAndamento() { return dataAndamento; }
@@ -42,6 +38,4 @@ public class ProcessoAndamento extends BaseTenantEntity {
     public void setDescricao(String descricao) { this.descricao = descricao; }
     public Origem getOrigem() { return origem; }
     public void setOrigem(Origem origem) { this.origem = origem; }
-    public UUID getCriadoPorUsuarioId() { return criadoPorUsuarioId; }
-    public void setCriadoPorUsuarioId(UUID criadoPorUsuarioId) { this.criadoPorUsuarioId = criadoPorUsuarioId; }
 }

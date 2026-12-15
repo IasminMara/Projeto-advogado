@@ -1,46 +1,45 @@
 # MER v2 (Definitivo) — Modelo Entidade-Relacionamento (`Projeto Advogado`)
 
-Documentacao oficial da arquitetura de dados **SaaS Multi-Tenant** em **MySQL 8.4 (`utf8mb4`)**, **100% em Portugues**, com **32 tabelas** organizadas em 4 dominios.
+Documentacao oficial da arquitetura de dados **Multi-Escritorio (SaaS)** em **MySQL 8.4**, **100% em Portugues**, com **35 tabelas** organizadas em 4 dominios.
 
 ---
 
-## Padrao Obrigatorio de Chaves, Autoria e IP (Todas as Tabelas)
+## Padrao Unico Obrigatorio em TODAS as 35 Tabelas
 
-Todas as chaves primarias usam **`UUID`** (`VARCHAR(36)`). Para evitar repeticao, as entidades Java herdam uma das duas superclasses (`@MappedSuperclass`):
+1. **Chave Primaria (`PK`)**: TODAS as 35 tabelas possuem `id` em formato **`UUID`** (`VARCHAR(36)`).
+2. **100% em Portugues**: todos os nomes de tabelas, colunas, valores de dominio e superclasses Java estao em portugues. *(Apenas os tipos fisicos do SQL — `varchar`, `datetime`, `decimal`, `boolean`, `int`, `date`, `text`, `json` — seguem a sintaxe obrigatoria do MySQL.)*
+3. **Autoria Completa (Quem CRIOU, ALTEROU e APAGOU) + IP em TODAS as 35 tabelas**:
 
-### 1. `EntidadeBaseImutavel` *(logs, historicos e registros que nao sao editados)*
-| Coluna MySQL | Tipo | Descricao |
-| :--- | :--- | :--- |
-| `id` | `VARCHAR(36) PK` | UUID unico do registro |
-| `escritorio_id` | `VARCHAR(36) FK` | Tenant (escritorio dono do dado — `@TenantId`) |
-| `criado_em` | `DATETIME(6)` | Data/hora UTC da criacao |
-| `criado_por_id` | `VARCHAR(36) FK -> usuarios(id)` | Usuario que criou o registro |
-| `ip_criacao` | `VARCHAR(64)` | Endereco IP de origem da criacao |
+### Hierarquia de Heranca Java (`@MappedSuperclass`)
+- **`EntidadeBaseAuditoria`** *(usada por tabelas globais: `escritorios` e `permissoes`)*: possui `id` (UUID) + os **9 campos obrigatorios de autoria e IP** abaixo.
+- **`EntidadeBaseEscritorio`** *(estende `EntidadeBaseAuditoria` — usada pelas outras **33 tabelas** de negocio)*: adiciona `escritorio_id` (`VARCHAR(36) FK`) para isolamento entre escritorios (`@TenantId`).
 
-### 2. `EntidadeBaseTenant` *(estende `EntidadeBaseImutavel` — para todas as entidades editaveis)*
-Adiciona as colunas de alteracao e exclusao logica (**Soft Delete**):
-| Coluna MySQL | Tipo | Descricao |
-| :--- | :--- | :--- |
-| `atualizado_em` | `DATETIME(6)` | Data/hora UTC da ultima alteracao |
-| `atualizado_por_id` | `VARCHAR(36) FK -> usuarios(id)` | Usuario que alterou por ultimo |
-| `ip_atualizacao` | `VARCHAR(64)` | Endereco IP da ultima alteracao |
-| `excluido_em` | `DATETIME(6) NULL` | Data/hora do soft delete (`NULL` = ativo) |
-| `excluido_por_id` | `VARCHAR(36) FK -> usuarios(id)` | Usuario que apagou o registro |
-| `ip_exclusao` | `VARCHAR(64) NULL` | Endereco IP de quem apagou |
+| Momento | Coluna MySQL | Tipo | Descricao |
+| :--- | :--- | :--- | :--- |
+| **CRIACAO** | `criado_em` | `DATETIME(6)` | Data e hora (UTC) da criacao |
+| **CRIACAO** | `criado_por_id` | `VARCHAR(36) FK -> usuarios(id)` | UUID do usuario que **CRIOU** o registro |
+| **CRIACAO** | `ip_criacao` | `VARCHAR(64)` | Endereco IP de quem **CRIOU** |
+| **ALTERACAO** | `atualizado_em` | `DATETIME(6)` | Data e hora (UTC) da ultima alteracao |
+| **ALTERACAO** | `atualizado_por_id` | `VARCHAR(36) FK -> usuarios(id)` | UUID do usuario que **ALTEROU** por ultimo |
+| **ALTERACAO** | `ip_atualizacao` | `VARCHAR(64)` | Endereco IP de quem **ALTEROU** |
+| **EXCLUSAO** | `excluido_em` | `DATETIME(6) NULL` | Data e hora da exclusao logica (`NULL` = ativo) |
+| **EXCLUSAO** | `excluido_por_id` | `VARCHAR(36) FK -> usuarios(id)` | UUID do usuario que **APAGOU** o registro |
+| **EXCLUSAO** | `ip_exclusao` | `VARCHAR(64) NULL` | Endereco IP de quem **APAGOU** |
 
-> **Por que manter autoria/IP em cada tabela E tambem `logs_auditoria`?**
-> - As colunas em cada tabela respondem instantaneamente em qualquer consulta: *"quem criou, alterou ou apagou este registro e de qual IP?"*.
-> - A tabela `logs_auditoria` guarda a **linha do tempo historica** de todas as alteracoes anteriores (`dados_antes` / `dados_depois` em JSON) para conformidade com a **LGPD**.
+> **Observacao de boa pratica (LGPD e Integridade):**
+> - Nas tabelas de historico/auditoria (`registros_auditoria`, `movimentacoes_financeiras`, `processo_andamentos`, `funcionario_historico_remuneracao`), as colunas de alteracao e exclusao existem para manter o padrao unico do banco, mas a regra de negocio Java **impede alterar ou apagar** esses registros (mantendo `atualizado_por_id` e `excluido_por_id` nulos).
+> - No cadastro inicial de um novo escritorio (quando ainda nao existe usuario logado), `criado_por_id` inicia nulo e passa a ser preenchido em todas as acoes autenticadas seguintes.
 
 ---
 
-## 1. Dominio IAM — Escritorios, Usuarios, Grupos, Permissoes, Sessoes e Auditoria (9 tabelas)
+## 1. Dominio Acesso, Seguranca, Auditoria e Notificacoes (10 tabelas)
 
 ```mermaid
 erDiagram
     ESCRITORIOS ||--o{ USUARIOS : "possui"
     ESCRITORIOS ||--o{ GRUPOS : "define"
-    ESCRITORIOS ||--o{ LOGS_AUDITORIA : "registra"
+    ESCRITORIOS ||--o{ REGISTROS_AUDITORIA : "registra"
+    ESCRITORIOS ||--o{ NOTIFICACOES : "envia"
 
     USUARIOS ||--o{ USUARIO_GRUPOS : "pertence"
     GRUPOS ||--o{ USUARIO_GRUPOS : "agrupa"
@@ -48,8 +47,9 @@ erDiagram
     PERMISSOES ||--o{ GRUPO_PERMISSOES : "compoe"
     USUARIOS ||--o{ USUARIO_PERMISSOES_EXCECAO : "excecao"
     PERMISSOES ||--o{ USUARIO_PERMISSOES_EXCECAO : "refere"
-    USUARIOS ||--o{ TOKENS_ATUALIZACAO : "mantem_sessao"
-    USUARIOS ||--o{ LOGS_AUDITORIA : "executa"
+    USUARIOS ||--o{ SESSOES_ACESSO : "mantem_sessao"
+    USUARIOS ||--o{ REGISTROS_AUDITORIA : "executa"
+    USUARIOS ||--o{ NOTIFICACOES : "recebe"
 
     ESCRITORIOS {
         varchar id PK "UUID"
@@ -71,12 +71,21 @@ erDiagram
     }
 
     PERMISSOES {
-        varchar id PK "UUID - catalogo global"
+        varchar id PK "UUID"
         varchar codigo UK
         varchar modulo
         varchar recurso
         varchar acao
         varchar descricao
+        datetime criado_em
+        varchar criado_por_id FK
+        varchar ip_criacao
+        datetime atualizado_em
+        varchar atualizado_por_id FK
+        varchar ip_atualizacao
+        datetime excluido_em
+        varchar excluido_por_id FK
+        varchar ip_exclusao
     }
 
     GRUPOS {
@@ -103,9 +112,9 @@ erDiagram
         varchar funcionario_id FK
         varchar nome
         varchar email
-        varchar senha_hash
+        varchar senha_criptografada
         boolean ativo
-        boolean mfa_ativo
+        boolean autenticacao_dois_fatores
         datetime ultimo_acesso
         datetime criado_em
         varchar criado_por_id FK
@@ -119,19 +128,35 @@ erDiagram
     }
 
     USUARIO_GRUPOS {
-        varchar usuario_id PK,FK
-        varchar grupo_id PK,FK
-        datetime atribuido_em
-        varchar atribuido_por_id FK
-        varchar ip_atribuicao
+        varchar id PK "UUID"
+        varchar escritorio_id FK
+        varchar usuario_id FK
+        varchar grupo_id FK
+        datetime criado_em
+        varchar criado_por_id FK
+        varchar ip_criacao
+        datetime atualizado_em
+        varchar atualizado_por_id FK
+        varchar ip_atualizacao
+        datetime excluido_em
+        varchar excluido_por_id FK
+        varchar ip_exclusao
     }
 
     GRUPO_PERMISSOES {
-        varchar grupo_id PK,FK
-        varchar permissao_id PK,FK
-        datetime atribuido_em
-        varchar atribuido_por_id FK
-        varchar ip_atribuicao
+        varchar id PK "UUID"
+        varchar escritorio_id FK
+        varchar grupo_id FK
+        varchar permissao_id FK
+        datetime criado_em
+        varchar criado_por_id FK
+        varchar ip_criacao
+        datetime atualizado_em
+        varchar atualizado_por_id FK
+        varchar ip_atualizacao
+        datetime excluido_em
+        varchar excluido_por_id FK
+        varchar ip_exclusao
     }
 
     USUARIO_PERMISSOES_EXCECAO {
@@ -143,21 +168,34 @@ erDiagram
         datetime criado_em
         varchar criado_por_id FK
         varchar ip_criacao
+        datetime atualizado_em
+        varchar atualizado_por_id FK
+        varchar ip_atualizacao
+        datetime excluido_em
+        varchar excluido_por_id FK
+        varchar ip_exclusao
     }
 
-    TOKENS_ATUALIZACAO {
+    SESSOES_ACESSO {
         varchar id PK "UUID"
         varchar escritorio_id FK
         varchar usuario_id FK
-        varchar token_hash UK
+        varchar codigo_renovacao_criptografado UK
         varchar dispositivo
         datetime expira_em
-        boolean revogado
+        boolean revogada
         datetime criado_em
+        varchar criado_por_id FK
         varchar ip_criacao
+        datetime atualizado_em
+        varchar atualizado_por_id FK
+        varchar ip_atualizacao
+        datetime excluido_em
+        varchar excluido_por_id FK
+        varchar ip_exclusao
     }
 
-    LOGS_AUDITORIA {
+    REGISTROS_AUDITORIA {
         varchar id PK "UUID"
         varchar escritorio_id FK
         varchar usuario_id FK
@@ -166,21 +204,50 @@ erDiagram
         varchar acao
         json dados_antes
         json dados_depois
-        varchar ip_criacao
         datetime criado_em
+        varchar criado_por_id FK
+        varchar ip_criacao
+        datetime atualizado_em
+        varchar atualizado_por_id FK
+        varchar ip_atualizacao
+        datetime excluido_em
+        varchar excluido_por_id FK
+        varchar ip_exclusao
+    }
+
+    NOTIFICACOES {
+        varchar id PK "UUID"
+        varchar escritorio_id FK
+        varchar usuario_id FK
+        varchar tipo "PRAZO|FINANCEIRO|TAREFA|SISTEMA"
+        varchar titulo
+        text mensagem
+        varchar entidade_referencia
+        varchar entidade_id
+        boolean lida
+        datetime lida_em
+        datetime criado_em
+        varchar criado_por_id FK
+        varchar ip_criacao
+        datetime atualizado_em
+        varchar atualizado_por_id FK
+        varchar ip_atualizacao
+        datetime excluido_em
+        varchar excluido_por_id FK
+        varchar ip_exclusao
     }
 ```
 
 ---
 
-## 2. Dominio RH — Funcionarios, Vinculos, Reajustes e Ocorrencias (7 tabelas)
+## 2. Dominio Recursos Humanos (RH) — Funcionarios, Vinculos, Reajustes e Ocorrencias (7 tabelas)
 
 ```mermaid
 erDiagram
     TIPOS_VINCULO ||--o{ FUNCIONARIOS : "classifica"
     DEPARTAMENTOS ||--o{ FUNCIONARIOS : "aloca"
     CARGOS ||--o{ FUNCIONARIOS : "ocupa"
-    FUNCIONARIOS ||--o| USUARIOS : "pode_ter_login"
+    FUNCIONARIOS ||--o| USUARIOS : "pode_ter_acesso"
     FUNCIONARIOS ||--o{ FUNCIONARIO_DOCUMENTOS : "possui"
     FUNCIONARIOS ||--o{ FUNCIONARIO_HISTORICO_REMUNERACAO : "registra"
     FUNCIONARIOS ||--o{ FUNCIONARIO_OCORRENCIAS_RH : "tem"
@@ -193,10 +260,13 @@ erDiagram
         boolean gera_folha_clt
         boolean exige_nf
         boolean ativo
+        datetime criado_em
         varchar criado_por_id FK
         varchar ip_criacao
+        datetime atualizado_em
         varchar atualizado_por_id FK
         varchar ip_atualizacao
+        datetime excluido_em
         varchar excluido_por_id FK
         varchar ip_exclusao
     }
@@ -207,10 +277,13 @@ erDiagram
         varchar nome
         varchar descricao
         boolean ativo
+        datetime criado_em
         varchar criado_por_id FK
         varchar ip_criacao
+        datetime atualizado_em
         varchar atualizado_por_id FK
         varchar ip_atualizacao
+        datetime excluido_em
         varchar excluido_por_id FK
         varchar ip_exclusao
     }
@@ -222,10 +295,13 @@ erDiagram
         varchar nivel
         varchar descricao
         boolean ativo
+        datetime criado_em
         varchar criado_por_id FK
         varchar ip_criacao
+        datetime atualizado_em
         varchar atualizado_por_id FK
         varchar ip_atualizacao
+        datetime excluido_em
         varchar excluido_por_id FK
         varchar ip_exclusao
     }
@@ -250,10 +326,13 @@ erDiagram
         decimal remuneracao_base
         int dia_pagamento
         json dados_bancarios
+        datetime criado_em
         varchar criado_por_id FK
         varchar ip_criacao
+        datetime atualizado_em
         varchar atualizado_por_id FK
         varchar ip_atualizacao
+        datetime excluido_em
         varchar excluido_por_id FK
         varchar ip_exclusao
     }
@@ -270,6 +349,12 @@ erDiagram
         datetime criado_em
         varchar criado_por_id FK
         varchar ip_criacao
+        datetime atualizado_em
+        varchar atualizado_por_id FK
+        varchar ip_atualizacao
+        datetime excluido_em
+        varchar excluido_por_id FK
+        varchar ip_exclusao
     }
 
     FUNCIONARIO_OCORRENCIAS_RH {
@@ -281,10 +366,13 @@ erDiagram
         date data_fim
         decimal valor_impacto
         varchar status "REGISTRADA|APROVADA|CONCLUIDA|CANCELADA"
+        datetime criado_em
         varchar criado_por_id FK
         varchar ip_criacao
+        datetime atualizado_em
         varchar atualizado_por_id FK
         varchar ip_atualizacao
+        datetime excluido_em
         varchar excluido_por_id FK
         varchar ip_exclusao
     }
@@ -299,6 +387,9 @@ erDiagram
         datetime criado_em
         varchar criado_por_id FK
         varchar ip_criacao
+        datetime atualizado_em
+        varchar atualizado_por_id FK
+        varchar ip_atualizacao
         datetime excluido_em
         varchar excluido_por_id FK
         varchar ip_exclusao
@@ -307,11 +398,12 @@ erDiagram
 
 ---
 
-## 3. Dominio Juridico — Clientes, Contratos e Processos (9 tabelas)
+## 3. Dominio Juridico — Clientes, Contatos, Contratos, Processos e Tarefas (11 tabelas)
 
 ```mermaid
 erDiagram
     FUNCIONARIOS ||--o{ CLIENTES : "responsavel"
+    CLIENTES ||--o{ CLIENTE_CONTATOS : "possui_contatos"
     CLIENTES ||--o{ CONTRATOS : "firma"
     FORNECEDORES ||--o{ CONTRATOS : "fornece"
     FUNCIONARIOS ||--o{ CONTRATOS : "terceiro_pj"
@@ -319,7 +411,7 @@ erDiagram
 
     CLIENTES ||--o{ PROCESSOS : "e_cliente_de"
     CONTRATOS ||--o{ PROCESSOS : "vincula"
-    FUNCIONARIOS ||--o{ PROCESSOS : "advogado_resp"
+    FUNCIONARIOS ||--o{ PROCESSOS : "advogado_responsavel"
     PROCESSOS ||--o{ PROCESSO_PARTES : "envolve"
     PROCESSOS ||--o{ PROCESSO_RESPONSAVEIS : "equipe"
     FUNCIONARIOS ||--o{ PROCESSO_RESPONSAVEIS : "atua_em"
@@ -328,6 +420,10 @@ erDiagram
     FUNCIONARIOS ||--o{ PROCESSO_PRAZOS : "cumpre"
     PROCESSOS ||--o{ PROCESSO_DOCUMENTOS : "anexa"
 
+    CLIENTES ||--o{ TAREFAS : "origina_opcional"
+    PROCESSOS ||--o{ TAREFAS : "vincula_opcional"
+    FUNCIONARIOS ||--o{ TAREFAS : "executa"
+
     CLIENTES {
         varchar id PK "UUID"
         varchar escritorio_id FK
@@ -335,15 +431,41 @@ erDiagram
         varchar nome_razao_social
         varchar nome_fantasia
         varchar cpf_cnpj
+        varchar rg_ie
         varchar email
         varchar telefone
         json endereco
+        text observacoes
         varchar responsavel_id FK
         varchar status "PROSPECTO|ATIVO|INATIVO"
+        datetime criado_em
         varchar criado_por_id FK
         varchar ip_criacao
+        datetime atualizado_em
         varchar atualizado_por_id FK
         varchar ip_atualizacao
+        datetime excluido_em
+        varchar excluido_por_id FK
+        varchar ip_exclusao
+    }
+
+    CLIENTE_CONTATOS {
+        varchar id PK "UUID"
+        varchar escritorio_id FK
+        varchar cliente_id FK
+        varchar nome
+        varchar cargo_funcao "SOCIO|FINANCEIRO|JURIDICO|OUTRO"
+        varchar email
+        varchar telefone
+        varchar whatsapp
+        boolean principal
+        datetime criado_em
+        varchar criado_por_id FK
+        varchar ip_criacao
+        datetime atualizado_em
+        varchar atualizado_por_id FK
+        varchar ip_atualizacao
+        datetime excluido_em
         varchar excluido_por_id FK
         varchar ip_exclusao
     }
@@ -365,10 +487,13 @@ erDiagram
         boolean renovacao_automatica
         varchar status
         varchar chave_documento
+        datetime criado_em
         varchar criado_por_id FK
         varchar ip_criacao
+        datetime atualizado_em
         varchar atualizado_por_id FK
         varchar ip_atualizacao
+        datetime excluido_em
         varchar excluido_por_id FK
         varchar ip_exclusao
     }
@@ -381,10 +506,13 @@ erDiagram
         date data_vencimento
         decimal valor
         varchar status "PREVISTA|FATURADA|PAGA|CANCELADA"
+        datetime criado_em
         varchar criado_por_id FK
         varchar ip_criacao
+        datetime atualizado_em
         varchar atualizado_por_id FK
         varchar ip_atualizacao
+        datetime excluido_em
         varchar excluido_por_id FK
         varchar ip_exclusao
     }
@@ -408,10 +536,13 @@ erDiagram
         varchar risco_perda
         date data_distribuicao
         boolean segredo_justica
+        datetime criado_em
         varchar criado_por_id FK
         varchar ip_criacao
+        datetime atualizado_em
         varchar atualizado_por_id FK
         varchar ip_atualizacao
+        datetime excluido_em
         varchar excluido_por_id FK
         varchar ip_exclusao
     }
@@ -424,22 +555,35 @@ erDiagram
         varchar nome
         varchar cpf_cnpj
         varchar papel
+        varchar advogado_nome
+        varchar advogado_oab
         boolean principal
+        datetime criado_em
         varchar criado_por_id FK
         varchar ip_criacao
+        datetime atualizado_em
         varchar atualizado_por_id FK
         varchar ip_atualizacao
+        datetime excluido_em
         varchar excluido_por_id FK
         varchar ip_exclusao
     }
 
     PROCESSO_RESPONSAVEIS {
-        varchar processo_id PK,FK
-        varchar funcionario_id PK,FK
+        varchar id PK "UUID"
+        varchar escritorio_id FK
+        varchar processo_id FK
+        varchar funcionario_id FK
         varchar papel "RESPONSAVEL|CO_RESPONSAVEL|ESTAGIARIO"
-        datetime atribuido_em
-        varchar atribuido_por_id FK
-        varchar ip_atribuicao
+        datetime criado_em
+        varchar criado_por_id FK
+        varchar ip_criacao
+        datetime atualizado_em
+        varchar atualizado_por_id FK
+        varchar ip_atualizacao
+        datetime excluido_em
+        varchar excluido_por_id FK
+        varchar ip_exclusao
     }
 
     PROCESSO_ANDAMENTOS {
@@ -453,6 +597,12 @@ erDiagram
         datetime criado_em
         varchar criado_por_id FK
         varchar ip_criacao
+        datetime atualizado_em
+        varchar atualizado_por_id FK
+        varchar ip_atualizacao
+        datetime excluido_em
+        varchar excluido_por_id FK
+        varchar ip_exclusao
     }
 
     PROCESSO_PRAZOS {
@@ -466,10 +616,13 @@ erDiagram
         datetime data_limite
         varchar prioridade
         varchar status
+        datetime criado_em
         varchar criado_por_id FK
         varchar ip_criacao
+        datetime atualizado_em
         varchar atualizado_por_id FK
         varchar ip_atualizacao
+        datetime excluido_em
         varchar excluido_por_id FK
         varchar ip_exclusao
     }
@@ -482,11 +635,37 @@ erDiagram
         varchar nome_arquivo
         varchar tipo_peca
         varchar chave_arquivo
-        varchar tipo_mime
-        bigint tamanho_bytes
+        varchar tipo_conteudo
+        bigint tamanho_em_bytes
         datetime criado_em
         varchar criado_por_id FK
         varchar ip_criacao
+        datetime atualizado_em
+        varchar atualizado_por_id FK
+        varchar ip_atualizacao
+        datetime excluido_em
+        varchar excluido_por_id FK
+        varchar ip_exclusao
+    }
+
+    TAREFAS {
+        varchar id PK "UUID"
+        varchar escritorio_id FK
+        varchar cliente_id FK "opcional"
+        varchar processo_id FK "opcional"
+        varchar responsavel_id FK
+        varchar titulo
+        text descricao
+        datetime data_prevista
+        datetime concluida_em
+        varchar prioridade "BAIXA|MEDIA|ALTA|URGENTE"
+        varchar status "PENDENTE|EM_ANDAMENTO|CONCLUIDA|CANCELADA"
+        datetime criado_em
+        varchar criado_por_id FK
+        varchar ip_criacao
+        datetime atualizado_em
+        varchar atualizado_por_id FK
+        varchar ip_atualizacao
         datetime excluido_em
         varchar excluido_por_id FK
         varchar ip_exclusao
@@ -527,10 +706,13 @@ erDiagram
         varchar telefone
         json dados_bancarios
         boolean ativo
+        datetime criado_em
         varchar criado_por_id FK
         varchar ip_criacao
+        datetime atualizado_em
         varchar atualizado_por_id FK
         varchar ip_atualizacao
+        datetime excluido_em
         varchar excluido_por_id FK
         varchar ip_exclusao
     }
@@ -546,10 +728,13 @@ erDiagram
         decimal saldo_inicial
         decimal saldo_atual
         boolean ativo
+        datetime criado_em
         varchar criado_por_id FK
         varchar ip_criacao
+        datetime atualizado_em
         varchar atualizado_por_id FK
         varchar ip_atualizacao
+        datetime excluido_em
         varchar excluido_por_id FK
         varchar ip_exclusao
     }
@@ -562,10 +747,13 @@ erDiagram
         varchar nome
         varchar tipo "RECEITA|DESPESA"
         boolean ativo
+        datetime criado_em
         varchar criado_por_id FK
         varchar ip_criacao
+        datetime atualizado_em
         varchar atualizado_por_id FK
         varchar ip_atualizacao
+        datetime excluido_em
         varchar excluido_por_id FK
         varchar ip_exclusao
     }
@@ -576,10 +764,13 @@ erDiagram
         varchar codigo
         varchar nome
         boolean ativo
+        datetime criado_em
         varchar criado_por_id FK
         varchar ip_criacao
+        datetime atualizado_em
         varchar atualizado_por_id FK
         varchar ip_atualizacao
+        datetime excluido_em
         varchar excluido_por_id FK
         varchar ip_exclusao
     }
@@ -601,11 +792,16 @@ erDiagram
         date data_competencia
         date data_vencimento
         date data_pagamento
+        varchar forma_pagamento "PIX|BOLETO|TRANSFERENCIA|CARTAO|DINHEIRO"
+        varchar chave_comprovante
         varchar status
+        datetime criado_em
         varchar criado_por_id FK
         varchar ip_criacao
+        datetime atualizado_em
         varchar atualizado_por_id FK
         varchar ip_atualizacao
+        datetime excluido_em
         varchar excluido_por_id FK
         varchar ip_exclusao
     }
@@ -624,11 +820,16 @@ erDiagram
         date data_competencia
         date data_vencimento
         date data_recebimento
+        varchar forma_pagamento "PIX|BOLETO|TRANSFERENCIA|CARTAO|DINHEIRO"
+        varchar chave_comprovante
         varchar status
+        datetime criado_em
         varchar criado_por_id FK
         varchar ip_criacao
+        datetime atualizado_em
         varchar atualizado_por_id FK
         varchar ip_atualizacao
+        datetime excluido_em
         varchar excluido_por_id FK
         varchar ip_exclusao
     }
@@ -650,19 +851,29 @@ erDiagram
         datetime criado_em
         varchar criado_por_id FK
         varchar ip_criacao
+        datetime atualizado_em
+        varchar atualizado_por_id FK
+        varchar ip_atualizacao
+        datetime excluido_em
+        varchar excluido_por_id FK
+        varchar ip_exclusao
     }
 ```
 
 ---
 
-## Mapa de Evolucao (De `V1..V6` para o MER v2)
+## Mapa de Evolucao (Do Banco Atual `V1..V6` para o MER v2 — 100% Portugues)
 
-| O que muda na Etapa 7 (`Issue #11`) | De (atual) | Para (MER v2 — 100% PT-BR) |
+| O que muda na Etapa 7 (`#11`) e Etapa 8 (`#12`) | Como esta hoje no MySQL (`V1..V6`) | Como fica no MER v2 (100% Portugues) |
 | :--- | :--- | :--- |
-| Tabela de logs | `audit_logs` | `logs_auditoria` |
-| Tabela de excecoes de permissao | `usuario_permissoes_override` | `usuario_permissoes_excecao` (`PERMITIR`/`NEGAR`) |
-| Colunas de datas em todas as tabelas | `created_at`, `updated_at`, `deleted_at` | `criado_em`, `atualizado_em`, `excluido_em` |
-| Autoria em todas as tabelas | *(inexistente)* | `criado_por_id`, `atualizado_por_id`, `excluido_por_id` |
-| IP em todas as tabelas | *(so em `audit_logs`)* | `ip_criacao`, `ip_atualizacao`, `ip_exclusao` |
+| Superclasses Java | `BaseTenantEntity` / `BaseImmutableTenantEntity` | `EntidadeBaseAuditoria` / `EntidadeBaseEscritorio` |
+| Tabela de auditoria | `audit_logs` | `registros_auditoria` |
+| Tabela de excecoes de permissao | `usuario_permissoes_override` (`ALLOW`/`DENY`) | `usuario_permissoes_excecao` (`PERMITIR`/`NEGAR`) |
+| Senha e 2FA em `usuarios` | `senha_hash`, `mfa_ativo` | `senha_criptografada`, `autenticacao_dois_fatores` |
+| Colunas de data em todas as tabelas | `created_at`, `updated_at`, `deleted_at` | `criado_em`, `atualizado_em`, `excluido_em` |
+| ID de quem criou, alterou e apagou | *(inexistente)* | `criado_por_id`, `atualizado_por_id`, `excluido_por_id` em **todas as 35 tabelas** |
+| IP de quem criou, alterou e apagou | *(so em `audit_logs`)* | `ip_criacao`, `ip_atualizacao`, `ip_exclusao` em **todas as 35 tabelas** |
 | Chaves de arquivo | `storage_key`, `documento_storage_key` | `chave_arquivo`, `chave_documento` |
-| Novas tabelas/colunas (`Issue #12`) | *(inexistentes)* | `contratos.fornecedor_id`, `processo_documentos`, `processo_responsaveis`, `tokens_atualizacao` |
+| Plano inicial em `escritorios` | `STARTER` | `INICIAL` |
+| Novas tabelas (`Etapa 8 / #12`) | *(inexistentes)* | `sessoes_acesso`, `notificacoes`, `cliente_contatos`, `processo_documentos`, `processo_responsaveis`, `tarefas` |
+| Novas colunas (`Etapa 8 / #12`) | *(inexistentes)* | `contratos.fornecedor_id`, `clientes.rg_ie`, `clientes.observacoes`, `processo_partes.advogado_nome/oab`, `contas_a_pagar/receber.forma_pagamento` e `chave_comprovante` |

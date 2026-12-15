@@ -11,7 +11,6 @@ import com.projetoadvogado.shared.exception.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -29,14 +28,14 @@ public class ClienteService {
     @Transactional(readOnly = true)
     public List<ClienteResponse> listar(Cliente.Status status) {
         List<Cliente> lista = status != null
-                ? clienteRepository.findAllByStatusAndDeletedAtIsNullOrderByNomeRazaoSocialAsc(status)
-                : clienteRepository.findAllByDeletedAtIsNullOrderByNomeRazaoSocialAsc();
+                ? clienteRepository.findAllByStatusAndExcluidoEmIsNullOrderByNomeRazaoSocialAsc(status)
+                : clienteRepository.findAllByExcluidoEmIsNullOrderByNomeRazaoSocialAsc();
         return lista.stream().map(this::toResponse).toList();
     }
 
     @Transactional(readOnly = true)
     public ClienteResponse buscarPorId(UUID id) {
-        Cliente c = clienteRepository.findByIdAndDeletedAtIsNull(id)
+        Cliente c = clienteRepository.findByIdAndExcluidoEmIsNull(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Cliente nao encontrado."));
         return toResponse(c);
     }
@@ -44,7 +43,7 @@ public class ClienteService {
     @Transactional
     public ClienteResponse criar(ClienteRequest req) {
         String doc = req.cpfCnpj().replaceAll("\\D", "");
-        if (clienteRepository.existsByCpfCnpjAndDeletedAtIsNull(doc)) {
+        if (clienteRepository.existsByCpfCnpjAndExcluidoEmIsNull(doc)) {
             throw new ConflictException("Ja existe um cliente cadastrado com este CPF/CNPJ no escritorio.");
         }
         Cliente c = new Cliente();
@@ -54,7 +53,7 @@ public class ClienteService {
 
     @Transactional
     public ClienteResponse atualizar(UUID id, ClienteRequest req) {
-        Cliente c = clienteRepository.findByIdAndDeletedAtIsNull(id)
+        Cliente c = clienteRepository.findByIdAndExcluidoEmIsNull(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Cliente nao encontrado."));
         String doc = req.cpfCnpj().replaceAll("\\D", "");
         applyFields(c, req, doc);
@@ -63,7 +62,7 @@ public class ClienteService {
 
     @Transactional
     public ClienteResponse alterarStatus(UUID id, Cliente.Status status) {
-        Cliente c = clienteRepository.findByIdAndDeletedAtIsNull(id)
+        Cliente c = clienteRepository.findByIdAndExcluidoEmIsNull(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Cliente nao encontrado."));
         c.setStatus(status);
         return toResponse(clienteRepository.save(c));
@@ -71,16 +70,16 @@ public class ClienteService {
 
     @Transactional
     public void remover(UUID id) {
-        Cliente c = clienteRepository.findByIdAndDeletedAtIsNull(id)
+        Cliente c = clienteRepository.findByIdAndExcluidoEmIsNull(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Cliente nao encontrado."));
-        c.setDeletedAt(Instant.now());
+        c.marcarExcluido();
         c.setStatus(Cliente.Status.INATIVO);
         clienteRepository.save(c);
     }
 
     private void applyFields(Cliente c, ClienteRequest req, String normalizedDoc) {
         Funcionario resp = req.responsavelId() != null
-                ? funcionarioRepository.findByIdAndDeletedAtIsNull(req.responsavelId())
+                ? funcionarioRepository.findByIdAndExcluidoEmIsNull(req.responsavelId())
                 .orElseThrow(() -> new ResourceNotFoundException("Funcionario responsavel nao encontrado."))
                 : null;
 

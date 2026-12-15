@@ -85,7 +85,7 @@ public final class IamDtos {
             @NotBlank(message = "Codigo da permissao e obrigatorio")
             String codigoPermissao,
 
-            @NotNull(message = "Efeito (ALLOW ou DENY) e obrigatorio")
+            @NotNull(message = "Efeito (PERMITIR ou NEGAR) e obrigatorio")
             UsuarioPermissaoOverride.Efeito efeito
     ) {
     }

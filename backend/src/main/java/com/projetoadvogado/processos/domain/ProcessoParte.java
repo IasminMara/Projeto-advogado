@@ -1,12 +1,12 @@
 package com.projetoadvogado.processos.domain;
 
 import com.projetoadvogado.clientes.domain.Cliente;
-import com.projetoadvogado.shared.audit.BaseTenantEntity;
+import com.projetoadvogado.shared.audit.EntidadeBaseEscritorio;
 import jakarta.persistence.*;
 
 @Entity
 @Table(name = "processo_partes")
-public class ProcessoParte extends BaseTenantEntity {
+public class ProcessoParte extends EntidadeBaseEscritorio {
 
     public enum Papel {
         AUTOR, REU, TERCEIRO_INTERESSADO, TESTEMUNHA, ADVOGADO_CONTRARIO

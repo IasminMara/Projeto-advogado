@@ -10,11 +10,11 @@ import java.util.UUID;
 
 public interface GrupoRepository extends JpaRepository<Grupo, UUID> {
 
-    @EntityGraph(attributePaths = "permissoes")
-    List<Grupo> findAllByDeletedAtIsNullOrderByNomeAsc();
+    @EntityGraph(attributePaths = "vinculosPermissoes.permissao")
+    List<Grupo> findAllByExcluidoEmIsNullOrderByNomeAsc();
 
-    @EntityGraph(attributePaths = "permissoes")
-    Optional<Grupo> findByIdAndDeletedAtIsNull(UUID id);
+    @EntityGraph(attributePaths = "vinculosPermissoes.permissao")
+    Optional<Grupo> findByIdAndExcluidoEmIsNull(UUID id);
 
-    boolean existsByNomeIgnoreCaseAndDeletedAtIsNull(String nome);
+    boolean existsByNomeIgnoreCaseAndExcluidoEmIsNull(String nome);
 }

@@ -13,15 +13,15 @@ import java.util.UUID;
 public interface ContaReceberRepository extends JpaRepository<ContaReceber, UUID> {
 
     @EntityGraph(attributePaths = {"cliente", "categoria", "centroCusto"})
-    List<ContaReceber> findAllByDeletedAtIsNullOrderByDataVencimentoAsc();
+    List<ContaReceber> findAllByExcluidoEmIsNullOrderByDataVencimentoAsc();
 
     @EntityGraph(attributePaths = {"cliente", "categoria", "centroCusto"})
-    List<ContaReceber> findAllByStatusAndDeletedAtIsNullOrderByDataVencimentoAsc(ContaReceber.Status status);
+    List<ContaReceber> findAllByStatusAndExcluidoEmIsNullOrderByDataVencimentoAsc(ContaReceber.Status status);
 
     @EntityGraph(attributePaths = {"cliente", "categoria", "centroCusto"})
-    List<ContaReceber> findAllByStatusInAndDataVencimentoBetweenAndDeletedAtIsNull(
+    List<ContaReceber> findAllByStatusInAndDataVencimentoBetweenAndExcluidoEmIsNull(
             Collection<ContaReceber.Status> statuses, LocalDate inicio, LocalDate fim);
 
     @EntityGraph(attributePaths = {"cliente", "categoria", "centroCusto"})
-    Optional<ContaReceber> findByIdAndDeletedAtIsNull(UUID id);
+    Optional<ContaReceber> findByIdAndExcluidoEmIsNull(UUID id);
 }

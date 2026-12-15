@@ -47,11 +47,11 @@ public class FuncionarioService {
     public List<FuncionarioResponse> listar(FuncionarioStatus status, UUID tipoVinculoId) {
         List<Funcionario> lista;
         if (status != null) {
-            lista = funcionarioRepository.findAllByStatusAndDeletedAtIsNullOrderByNomeCompletoAsc(status);
+            lista = funcionarioRepository.findAllByStatusAndExcluidoEmIsNullOrderByNomeCompletoAsc(status);
         } else if (tipoVinculoId != null) {
-            lista = funcionarioRepository.findAllByTipoVinculoIdAndDeletedAtIsNullOrderByNomeCompletoAsc(tipoVinculoId);
+            lista = funcionarioRepository.findAllByTipoVinculoIdAndExcluidoEmIsNullOrderByNomeCompletoAsc(tipoVinculoId);
         } else {
-            lista = funcionarioRepository.findAllByDeletedAtIsNullOrderByNomeCompletoAsc();
+            lista = funcionarioRepository.findAllByExcluidoEmIsNullOrderByNomeCompletoAsc();
         }
         boolean podeVerSalario = AuthenticatedUser.hasPermission("RH:VER_REMUNERACAO");
         return lista.stream().map(f -> toResponse(f, podeVerSalario)).toList();
@@ -59,7 +59,7 @@ public class FuncionarioService {
 
     @Transactional(readOnly = true)
     public FuncionarioResponse buscarPorId(UUID id) {
-        Funcionario f = funcionarioRepository.findByIdAndDeletedAtIsNull(id)
+        Funcionario f = funcionarioRepository.findByIdAndExcluidoEmIsNull(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Funcionario nao encontrado."));
         return toResponse(f, AuthenticatedUser.hasPermission("RH:VER_REMUNERACAO"));
     }
@@ -67,7 +67,7 @@ public class FuncionarioService {
     @Transactional
     public FuncionarioResponse criar(FuncionarioRequest req) {
         String doc = req.cpfCnpj().replaceAll("\\D", "");
-        if (funcionarioRepository.existsByCpfCnpjAndDeletedAtIsNull(doc)) {
+        if (funcionarioRepository.existsByCpfCnpjAndExcluidoEmIsNull(doc)) {
             throw new ConflictException("Ja existe um funcionario cadastrado com este CPF/CNPJ no escritorio.");
         }
 
@@ -79,7 +79,7 @@ public class FuncionarioService {
 
     @Transactional
     public FuncionarioResponse atualizar(UUID id, FuncionarioRequest req) {
-        Funcionario f = funcionarioRepository.findByIdAndDeletedAtIsNull(id)
+        Funcionario f = funcionarioRepository.findByIdAndExcluidoEmIsNull(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Funcionario nao encontrado."));
         String doc = req.cpfCnpj().replaceAll("\\D", "");
         applyFields(f, req, doc);
@@ -88,7 +88,7 @@ public class FuncionarioService {
 
     @Transactional
     public FuncionarioResponse desligar(UUID id, DesligamentoRequest req) {
-        Funcionario f = funcionarioRepository.findByIdAndDeletedAtIsNull(id)
+        Funcionario f = funcionarioRepository.findByIdAndExcluidoEmIsNull(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Funcionario nao encontrado."));
         f.setStatus(FuncionarioStatus.DESLIGADO);
         f.setDataDemissao(req.dataDemissao());

@@ -3,16 +3,15 @@ package com.projetoadvogado.processos.domain;
 import com.projetoadvogado.clientes.domain.Cliente;
 import com.projetoadvogado.contratos.domain.Contrato;
 import com.projetoadvogado.rh.domain.Funcionario;
-import com.projetoadvogado.shared.audit.BaseTenantEntity;
+import com.projetoadvogado.shared.audit.EntidadeBaseEscritorio;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.time.LocalDate;
 
 @Entity
 @Table(name = "processos")
-public class Processo extends BaseTenantEntity {
+public class Processo extends EntidadeBaseEscritorio {
 
     public enum AreaDireito {
         CIVEL, TRABALHISTA, TRIBUTARIO, PENAL, EMPRESARIAL, PREVIDENCIARIO, FAMILIA, OUTRO
@@ -83,9 +82,6 @@ public class Processo extends BaseTenantEntity {
     @Column(name = "observacoes", columnDefinition = "text")
     private String observacoes;
 
-    @Column(name = "deleted_at")
-    private Instant deletedAt;
-
     public String getNumeroCnj() { return numeroCnj; }
     public void setNumeroCnj(String numeroCnj) { this.numeroCnj = numeroCnj; }
     public String getTitulo() { return titulo; }
@@ -120,6 +116,4 @@ public class Processo extends BaseTenantEntity {
     public void setSegredoJustica(boolean segredoJustica) { this.segredoJustica = segredoJustica; }
     public String getObservacoes() { return observacoes; }
     public void setObservacoes(String observacoes) { this.observacoes = observacoes; }
-    public Instant getDeletedAt() { return deletedAt; }
-    public void setDeletedAt(Instant deletedAt) { this.deletedAt = deletedAt; }
 }

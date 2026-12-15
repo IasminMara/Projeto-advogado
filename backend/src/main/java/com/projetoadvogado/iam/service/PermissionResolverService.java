@@ -13,7 +13,7 @@ import java.util.TreeSet;
 
 /**
  * Calcula as permissoes efetivas de um usuario:
- * (uniao das permissoes dos grupos ativos) + (overrides ALLOW) - (overrides DENY).
+ * (uniao das permissoes dos grupos ativos) + (excecoes PERMITIR) - (excecoes NEGAR).
  */
 @Service
 public class PermissionResolverService {
@@ -28,7 +28,7 @@ public class PermissionResolverService {
         Set<String> effective = new TreeSet<>();
 
         for (Grupo grupo : usuario.getGrupos()) {
-            if (grupo.isAtivo() && grupo.getDeletedAt() == null) {
+            if (grupo.isAtivo() && grupo.getExcluidoEm() == null) {
                 for (Permissao p : grupo.getPermissoes()) {
                     effective.add(p.getCodigo());
                 }
@@ -38,7 +38,7 @@ public class PermissionResolverService {
         List<UsuarioPermissaoOverride> overrides = overrideRepository.findAllByUsuarioId(usuario.getId());
         for (UsuarioPermissaoOverride ov : overrides) {
             String code = ov.getPermissao().getCodigo();
-            if (ov.getEfeito() == UsuarioPermissaoOverride.Efeito.ALLOW) {
+            if (ov.getEfeito() == UsuarioPermissaoOverride.Efeito.PERMITIR) {
                 effective.add(code);
             } else {
                 effective.remove(code);

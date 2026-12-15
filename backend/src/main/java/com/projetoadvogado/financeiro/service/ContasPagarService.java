@@ -16,7 +16,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -60,14 +59,14 @@ public class ContasPagarService {
     @Transactional(readOnly = true)
     public List<ContaPagarResponse> listar(ContaPagar.Status status) {
         List<ContaPagar> lista = status != null
-                ? contaPagarRepository.findAllByStatusAndDeletedAtIsNullOrderByDataVencimentoAsc(status)
-                : contaPagarRepository.findAllByDeletedAtIsNullOrderByDataVencimentoAsc();
+                ? contaPagarRepository.findAllByStatusAndExcluidoEmIsNullOrderByDataVencimentoAsc(status)
+                : contaPagarRepository.findAllByExcluidoEmIsNullOrderByDataVencimentoAsc();
         return lista.stream().map(this::toResponse).toList();
     }
 
     @Transactional(readOnly = true)
     public ContaPagarResponse buscarPorId(UUID id) {
-        return toResponse(contaPagarRepository.findByIdAndDeletedAtIsNull(id)
+        return toResponse(contaPagarRepository.findByIdAndExcluidoEmIsNull(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Conta a pagar nao encontrada.")));
     }
 
@@ -81,7 +80,7 @@ public class ContasPagarService {
 
     @Transactional
     public ContaPagarResponse atualizar(UUID id, ContaPagarRequest req) {
-        ContaPagar cp = contaPagarRepository.findByIdAndDeletedAtIsNull(id)
+        ContaPagar cp = contaPagarRepository.findByIdAndExcluidoEmIsNull(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Conta a pagar nao encontrada."));
         if (cp.getStatus() == ContaPagar.Status.PAGO) {
             throw new BusinessException("Nao e possivel editar uma conta a pagar ja liquidada.");
@@ -94,15 +93,15 @@ public class ContasPagarService {
         CategoriaFinanceira cat = categoriaRepository.findById(req.categoriaId())
                 .orElseThrow(() -> new ResourceNotFoundException("Categoria financeira nao encontrada."));
         Fornecedor forn = req.fornecedorId() != null
-                ? fornecedorRepository.findByIdAndDeletedAtIsNull(req.fornecedorId())
+                ? fornecedorRepository.findByIdAndExcluidoEmIsNull(req.fornecedorId())
                 .orElseThrow(() -> new ResourceNotFoundException("Fornecedor nao encontrado."))
                 : null;
         Funcionario func = req.funcionarioId() != null
-                ? funcionarioRepository.findByIdAndDeletedAtIsNull(req.funcionarioId())
+                ? funcionarioRepository.findByIdAndExcluidoEmIsNull(req.funcionarioId())
                 .orElseThrow(() -> new ResourceNotFoundException("Funcionario nao encontrado."))
                 : null;
         Contrato ctr = req.contratoId() != null
-                ? contratoRepository.findByIdAndDeletedAtIsNull(req.contratoId())
+                ? contratoRepository.findByIdAndExcluidoEmIsNull(req.contratoId())
                 .orElseThrow(() -> new ResourceNotFoundException("Contrato nao encontrado."))
                 : null;
         CentroCusto cc = req.centroCustoId() != null
@@ -133,7 +132,7 @@ public class ContasPagarService {
      */
     @Transactional
     public ContaPagarResponse baixar(UUID id, BaixaContaPagarRequest req) {
-        ContaPagar cp = contaPagarRepository.findByIdAndDeletedAtIsNull(id)
+        ContaPagar cp = contaPagarRepository.findByIdAndExcluidoEmIsNull(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Conta a pagar nao encontrada."));
 
         if (cp.getStatus() == ContaPagar.Status.PAGO || cp.getStatus() == ContaPagar.Status.CANCELADO) {
@@ -188,7 +187,7 @@ public class ContasPagarService {
 
     @Transactional
     public ContaPagarResponse cancelar(UUID id) {
-        ContaPagar cp = contaPagarRepository.findByIdAndDeletedAtIsNull(id)
+        ContaPagar cp = contaPagarRepository.findByIdAndExcluidoEmIsNull(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Conta a pagar nao encontrada."));
         if (cp.getStatus() == ContaPagar.Status.PAGO) {
             throw new BusinessException("Nao e possivel cancelar uma conta ja paga.");
@@ -199,13 +198,13 @@ public class ContasPagarService {
 
     @Transactional
     public void remover(UUID id) {
-        ContaPagar cp = contaPagarRepository.findByIdAndDeletedAtIsNull(id)
+        ContaPagar cp = contaPagarRepository.findByIdAndExcluidoEmIsNull(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Conta a pagar nao encontrada."));
         if (cp.getStatus() == ContaPagar.Status.PAGO) {
             throw new BusinessException("Nao e possivel remover uma conta ja paga.");
         }
         cp.setStatus(ContaPagar.Status.CANCELADO);
-        cp.setDeletedAt(Instant.now());
+        cp.marcarExcluido();
         contaPagarRepository.save(cp);
     }
 

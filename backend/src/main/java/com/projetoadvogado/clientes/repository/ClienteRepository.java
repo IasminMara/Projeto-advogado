@@ -11,13 +11,13 @@ import java.util.UUID;
 public interface ClienteRepository extends JpaRepository<Cliente, UUID> {
 
     @EntityGraph(attributePaths = "responsavel")
-    List<Cliente> findAllByDeletedAtIsNullOrderByNomeRazaoSocialAsc();
+    List<Cliente> findAllByExcluidoEmIsNullOrderByNomeRazaoSocialAsc();
 
     @EntityGraph(attributePaths = "responsavel")
-    List<Cliente> findAllByStatusAndDeletedAtIsNullOrderByNomeRazaoSocialAsc(Cliente.Status status);
+    List<Cliente> findAllByStatusAndExcluidoEmIsNullOrderByNomeRazaoSocialAsc(Cliente.Status status);
 
     @EntityGraph(attributePaths = "responsavel")
-    Optional<Cliente> findByIdAndDeletedAtIsNull(UUID id);
+    Optional<Cliente> findByIdAndExcluidoEmIsNull(UUID id);
 
-    boolean existsByCpfCnpjAndDeletedAtIsNull(String cpfCnpj);
+    boolean existsByCpfCnpjAndExcluidoEmIsNull(String cpfCnpj);
 }

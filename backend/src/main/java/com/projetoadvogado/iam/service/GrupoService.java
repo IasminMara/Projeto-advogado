@@ -13,7 +13,6 @@ import com.projetoadvogado.shared.exception.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -40,21 +39,21 @@ public class GrupoService {
 
     @Transactional(readOnly = true)
     public List<GrupoResponse> listarGrupos() {
-        return grupoRepository.findAllByDeletedAtIsNullOrderByNomeAsc().stream()
+        return grupoRepository.findAllByExcluidoEmIsNullOrderByNomeAsc().stream()
                 .map(this::toResponse)
                 .toList();
     }
 
     @Transactional(readOnly = true)
     public GrupoResponse buscarPorId(UUID id) {
-        Grupo grupo = grupoRepository.findByIdAndDeletedAtIsNull(id)
+        Grupo grupo = grupoRepository.findByIdAndExcluidoEmIsNull(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Grupo nao encontrado."));
         return toResponse(grupo);
     }
 
     @Transactional
     public GrupoResponse criar(GrupoRequest request) {
-        if (grupoRepository.existsByNomeIgnoreCaseAndDeletedAtIsNull(request.nome().trim())) {
+        if (grupoRepository.existsByNomeIgnoreCaseAndExcluidoEmIsNull(request.nome().trim())) {
             throw new ConflictException("Ja existe um grupo com este nome no escritorio.");
         }
 
@@ -69,7 +68,7 @@ public class GrupoService {
 
     @Transactional
     public GrupoResponse atualizar(UUID id, GrupoRequest request) {
-        Grupo grupo = grupoRepository.findByIdAndDeletedAtIsNull(id)
+        Grupo grupo = grupoRepository.findByIdAndExcluidoEmIsNull(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Grupo nao encontrado."));
 
         grupo.setNome(request.nome().trim());
@@ -86,7 +85,7 @@ public class GrupoService {
 
     @Transactional
     public GrupoResponse alterarAtivo(UUID id, boolean ativo) {
-        Grupo grupo = grupoRepository.findByIdAndDeletedAtIsNull(id)
+        Grupo grupo = grupoRepository.findByIdAndExcluidoEmIsNull(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Grupo nao encontrado."));
         grupo.setAtivo(ativo);
         return toResponse(grupoRepository.save(grupo));
@@ -94,13 +93,13 @@ public class GrupoService {
 
     @Transactional
     public void remover(UUID id) {
-        Grupo grupo = grupoRepository.findByIdAndDeletedAtIsNull(id)
+        Grupo grupo = grupoRepository.findByIdAndExcluidoEmIsNull(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Grupo nao encontrado."));
         if (grupo.isSistemaPadrao()) {
             throw new BusinessException("Grupos padrao do sistema nao podem ser removidos.");
         }
         grupo.setAtivo(false);
-        grupo.setDeletedAt(Instant.now());
+        grupo.marcarExcluido();
         grupoRepository.save(grupo);
     }
 

@@ -1,6 +1,6 @@
 package com.projetoadvogado.rh.domain;
 
-import com.projetoadvogado.shared.audit.BaseImmutableTenantEntity;
+import com.projetoadvogado.shared.audit.EntidadeBaseEscritorio;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
@@ -8,7 +8,7 @@ import java.time.LocalDate;
 
 @Entity
 @Table(name = "funcionario_historico_remuneracao")
-public class FuncionarioHistoricoRemuneracao extends BaseImmutableTenantEntity {
+public class FuncionarioHistoricoRemuneracao extends EntidadeBaseEscritorio {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "funcionario_id", nullable = false)

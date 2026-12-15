@@ -1,14 +1,14 @@
 package com.projetoadvogado.iam.domain;
 
-import com.projetoadvogado.shared.audit.BaseImmutableTenantEntity;
+import com.projetoadvogado.shared.audit.EntidadeBaseEscritorio;
 import jakarta.persistence.*;
 
 @Entity
-@Table(name = "usuario_permissoes_override")
-public class UsuarioPermissaoOverride extends BaseImmutableTenantEntity {
+@Table(name = "usuario_permissoes_excecao")
+public class UsuarioPermissaoOverride extends EntidadeBaseEscritorio {
 
     public enum Efeito {
-        ALLOW, DENY
+        PERMITIR, NEGAR
     }
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)

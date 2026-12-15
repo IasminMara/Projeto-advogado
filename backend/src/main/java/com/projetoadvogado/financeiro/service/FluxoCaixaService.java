@@ -51,7 +51,7 @@ public class FluxoCaixaService {
         LocalDate dtFim = fim != null ? fim : LocalDate.now().plusMonths(1).withDayOfMonth(1).minusDays(1);
 
         return movimentacaoRepository
-                .findAllByDataMovimentacaoBetweenOrderByDataMovimentacaoDescCreatedAtDesc(dtIni, dtFim)
+                .findAllByDataMovimentacaoBetweenOrderByDataMovimentacaoDescCriadoEmDesc(dtIni, dtFim)
                 .stream()
                 .map(m -> new MovimentacaoResponse(
                         m.getId(),
@@ -82,11 +82,11 @@ public class FluxoCaixaService {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         List<MovimentacaoFinanceira> movs = movimentacaoRepository
-                .findAllByDataMovimentacaoBetweenOrderByDataMovimentacaoDescCreatedAtDesc(dtIni, dtFim);
+                .findAllByDataMovimentacaoBetweenOrderByDataMovimentacaoDescCriadoEmDesc(dtIni, dtFim);
         List<ContaPagar> pagarAberto = contaPagarRepository
-                .findAllByStatusInAndDataVencimentoBetweenAndDeletedAtIsNull(STATUS_PAGAR_ABERTO, dtIni, dtFim);
+                .findAllByStatusInAndDataVencimentoBetweenAndExcluidoEmIsNull(STATUS_PAGAR_ABERTO, dtIni, dtFim);
         List<ContaReceber> receberAberto = contaReceberRepository
-                .findAllByStatusInAndDataVencimentoBetweenAndDeletedAtIsNull(STATUS_RECEBER_ABERTO, dtIni, dtFim);
+                .findAllByStatusInAndDataVencimentoBetweenAndExcluidoEmIsNull(STATUS_RECEBER_ABERTO, dtIni, dtFim);
 
         Map<LocalDate, BigDecimal[]> porDia = new TreeMap<>();
         // [0]=entradasReal, [1]=saidasReal, [2]=entradasPrev, [3]=saidasPrev

@@ -1,18 +1,17 @@
 package com.projetoadvogado.financeiro.domain;
 
-import com.projetoadvogado.shared.audit.BaseTenantEntity;
+import com.projetoadvogado.shared.audit.EntidadeBaseEscritorio;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
-import java.time.Instant;
 import java.util.Map;
 
 @Entity
 @Table(name = "fornecedores")
-public class Fornecedor extends BaseTenantEntity {
+public class Fornecedor extends EntidadeBaseEscritorio {
 
     @Column(name = "razao_social", nullable = false, length = 200)
     private String razaoSocial;
@@ -36,9 +35,6 @@ public class Fornecedor extends BaseTenantEntity {
     @Column(name = "ativo", nullable = false)
     private boolean ativo = true;
 
-    @Column(name = "deleted_at")
-    private Instant deletedAt;
-
     public String getRazaoSocial() { return razaoSocial; }
     public void setRazaoSocial(String razaoSocial) { this.razaoSocial = razaoSocial; }
     public String getNomeFantasia() { return nomeFantasia; }
@@ -53,6 +49,4 @@ public class Fornecedor extends BaseTenantEntity {
     public void setDadosBancarios(Map<String, Object> dadosBancarios) { this.dadosBancarios = dadosBancarios; }
     public boolean isAtivo() { return ativo; }
     public void setAtivo(boolean ativo) { this.ativo = ativo; }
-    public Instant getDeletedAt() { return deletedAt; }
-    public void setDeletedAt(Instant deletedAt) { this.deletedAt = deletedAt; }
 }

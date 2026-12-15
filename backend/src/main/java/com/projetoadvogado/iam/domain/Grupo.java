@@ -1,21 +1,21 @@
 package com.projetoadvogado.iam.domain;
 
-import com.projetoadvogado.shared.audit.BaseTenantEntity;
+import com.projetoadvogado.shared.audit.EntidadeBaseEscritorio;
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.JoinTable;
-import jakarta.persistence.ManyToMany;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 
-import java.time.Instant;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Entity
 @Table(name = "grupos")
-public class Grupo extends BaseTenantEntity {
+public class Grupo extends EntidadeBaseEscritorio {
 
     @Column(name = "nome", nullable = false, length = 100)
     private String nome;
@@ -29,16 +29,8 @@ public class Grupo extends BaseTenantEntity {
     @Column(name = "ativo", nullable = false)
     private boolean ativo = true;
 
-    @Column(name = "deleted_at")
-    private Instant deletedAt;
-
-    @ManyToMany(fetch = FetchType.LAZY)
-    @JoinTable(
-            name = "grupo_permissoes",
-            joinColumns = @JoinColumn(name = "grupo_id"),
-            inverseJoinColumns = @JoinColumn(name = "permissao_id")
-    )
-    private Set<Permissao> permissoes = new HashSet<>();
+    @OneToMany(mappedBy = "grupo", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    private Set<GrupoPermissao> vinculosPermissoes = new HashSet<>();
 
     public String getNome() { return nome; }
     public void setNome(String nome) { this.nome = nome; }
@@ -48,8 +40,28 @@ public class Grupo extends BaseTenantEntity {
     public void setSistemaPadrao(boolean sistemaPadrao) { this.sistemaPadrao = sistemaPadrao; }
     public boolean isAtivo() { return ativo; }
     public void setAtivo(boolean ativo) { this.ativo = ativo; }
-    public Instant getDeletedAt() { return deletedAt; }
-    public void setDeletedAt(Instant deletedAt) { this.deletedAt = deletedAt; }
-    public Set<Permissao> getPermissoes() { return permissoes; }
-    public void setPermissoes(Set<Permissao> permissoes) { this.permissoes = permissoes; }
+
+    public Set<Permissao> getPermissoes() {
+        return vinculosPermissoes.stream()
+                .map(GrupoPermissao::getPermissao)
+                .collect(Collectors.toSet());
+    }
+
+    public void setPermissoes(Set<Permissao> novasPermissoes) {
+        Set<UUID> novosIds = novasPermissoes == null
+                ? Set.of()
+                : novasPermissoes.stream().map(Permissao::getId).collect(Collectors.toSet());
+        this.vinculosPermissoes.removeIf(v -> !novosIds.contains(v.getPermissao().getId()));
+
+        if (novasPermissoes != null) {
+            Set<UUID> existentes = this.vinculosPermissoes.stream()
+                    .map(v -> v.getPermissao().getId())
+                    .collect(Collectors.toSet());
+            for (Permissao p : novasPermissoes) {
+                if (!existentes.contains(p.getId())) {
+                    this.vinculosPermissoes.add(new GrupoPermissao(this, p));
+                }
+            }
+        }
+    }
 }

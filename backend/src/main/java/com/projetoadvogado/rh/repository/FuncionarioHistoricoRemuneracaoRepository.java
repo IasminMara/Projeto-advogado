@@ -10,5 +10,5 @@ import java.util.UUID;
 public interface FuncionarioHistoricoRemuneracaoRepository extends JpaRepository<FuncionarioHistoricoRemuneracao, UUID> {
 
     @EntityGraph(attributePaths = "cargo")
-    List<FuncionarioHistoricoRemuneracao> findAllByFuncionarioIdOrderByDataVigenciaDescCreatedAtDesc(UUID funcionarioId);
+    List<FuncionarioHistoricoRemuneracao> findAllByFuncionarioIdOrderByDataVigenciaDescCriadoEmDesc(UUID funcionarioId);
 }

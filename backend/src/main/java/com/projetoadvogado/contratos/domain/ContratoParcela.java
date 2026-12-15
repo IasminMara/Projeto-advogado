@@ -1,6 +1,6 @@
 package com.projetoadvogado.contratos.domain;
 
-import com.projetoadvogado.shared.audit.BaseTenantEntity;
+import com.projetoadvogado.shared.audit.EntidadeBaseEscritorio;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
@@ -8,7 +8,7 @@ import java.time.LocalDate;
 
 @Entity
 @Table(name = "contrato_parcelas")
-public class ContratoParcela extends BaseTenantEntity {
+public class ContratoParcela extends EntidadeBaseEscritorio {
 
     public enum Status {
         PREVISTA, FATURADA, PAGA, CANCELADA

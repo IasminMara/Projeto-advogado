@@ -33,7 +33,7 @@ public final class RhAvancadoDtos {
             BigDecimal valorNovo,
             LocalDate dataVigencia,
             String motivo,
-            Instant createdAt
+            Instant criadoEm
     ) {
     }
 

@@ -8,7 +8,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface FornecedorRepository extends JpaRepository<Fornecedor, UUID> {
-    List<Fornecedor> findAllByDeletedAtIsNullOrderByRazaoSocialAsc();
-    Optional<Fornecedor> findByIdAndDeletedAtIsNull(UUID id);
-    boolean existsByCpfCnpjAndDeletedAtIsNull(String cpfCnpj);
+    List<Fornecedor> findAllByExcluidoEmIsNullOrderByRazaoSocialAsc();
+    Optional<Fornecedor> findByIdAndExcluidoEmIsNull(UUID id);
+    boolean existsByCpfCnpjAndExcluidoEmIsNull(String cpfCnpj);
 }

@@ -1,11 +1,11 @@
 package com.projetoadvogado.financeiro.domain;
 
-import com.projetoadvogado.shared.audit.BaseTenantEntity;
+import com.projetoadvogado.shared.audit.EntidadeBaseEscritorio;
 import jakarta.persistence.*;
 
 @Entity
 @Table(name = "categorias_financeiras")
-public class CategoriaFinanceira extends BaseTenantEntity {
+public class CategoriaFinanceira extends EntidadeBaseEscritorio {
 
     public enum Tipo { RECEITA, DESPESA }
 

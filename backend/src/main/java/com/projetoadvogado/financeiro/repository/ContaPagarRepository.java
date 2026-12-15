@@ -13,17 +13,17 @@ import java.util.UUID;
 public interface ContaPagarRepository extends JpaRepository<ContaPagar, UUID> {
 
     @EntityGraph(attributePaths = {"fornecedor", "funcionario", "categoria", "centroCusto"})
-    List<ContaPagar> findAllByDeletedAtIsNullOrderByDataVencimentoAsc();
+    List<ContaPagar> findAllByExcluidoEmIsNullOrderByDataVencimentoAsc();
 
     @EntityGraph(attributePaths = {"fornecedor", "funcionario", "categoria", "centroCusto"})
-    List<ContaPagar> findAllByStatusAndDeletedAtIsNullOrderByDataVencimentoAsc(ContaPagar.Status status);
+    List<ContaPagar> findAllByStatusAndExcluidoEmIsNullOrderByDataVencimentoAsc(ContaPagar.Status status);
 
     @EntityGraph(attributePaths = {"fornecedor", "funcionario", "categoria", "centroCusto"})
-    List<ContaPagar> findAllByStatusInAndDataVencimentoBetweenAndDeletedAtIsNull(
+    List<ContaPagar> findAllByStatusInAndDataVencimentoBetweenAndExcluidoEmIsNull(
             Collection<ContaPagar.Status> statuses, LocalDate inicio, LocalDate fim);
 
     @EntityGraph(attributePaths = {"fornecedor", "funcionario", "categoria", "centroCusto"})
-    Optional<ContaPagar> findByIdAndDeletedAtIsNull(UUID id);
+    Optional<ContaPagar> findByIdAndExcluidoEmIsNull(UUID id);
 
-    boolean existsByFuncionarioIdAndDataCompetenciaAndDeletedAtIsNull(UUID funcionarioId, LocalDate dataCompetencia);
+    boolean existsByFuncionarioIdAndDataCompetenciaAndExcluidoEmIsNull(UUID funcionarioId, LocalDate dataCompetencia);
 }

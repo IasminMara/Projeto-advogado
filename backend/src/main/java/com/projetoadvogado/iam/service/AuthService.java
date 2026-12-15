@@ -118,10 +118,10 @@ public class AuthService {
                 Usuario admin = new Usuario();
                 admin.setNome(request.adminNome().trim());
                 admin.setEmail(request.adminEmail().trim().toLowerCase());
-                admin.setSenhaHash(passwordEncoder.encode(request.adminSenha()));
+                admin.setSenhaCriptografada(passwordEncoder.encode(request.adminSenha()));
                 admin.setAtivo(true);
                 admin.setUltimoAcesso(Instant.now());
-                admin.getGrupos().add(grupoAdmin);
+                admin.setGrupos(Set.of(grupoAdmin));
                 admin = usuarioRepository.saveAndFlush(admin);
 
                 List<String> permissions = permissionResolverService.resolveEffectivePermissions(admin);
@@ -154,13 +154,13 @@ public class AuthService {
         TenantContext.setCurrentTenant(tenantId);
         try {
             return transactionTemplate.execute(status -> {
-                Usuario usuario = usuarioRepository.findByEmailIgnoreCaseAndDeletedAtIsNull(email)
+                Usuario usuario = usuarioRepository.findByEmailIgnoreCaseAndExcluidoEmIsNull(email)
                         .orElseThrow(() -> new BadCredentialsException("E-mail ou senha invalidos."));
 
                 if (!usuario.isAtivo()) {
                     throw new BadCredentialsException("Usuario desativado. Contate o administrador do escritorio.");
                 }
-                if (!passwordEncoder.matches(request.senha(), usuario.getSenhaHash())) {
+                if (!passwordEncoder.matches(request.senha(), usuario.getSenhaCriptografada())) {
                     throw new BadCredentialsException("E-mail ou senha invalidos.");
                 }
 
@@ -183,7 +183,7 @@ public class AuthService {
         UUID userId = AuthenticatedUser.currentUserId();
         UUID tenantId = AuthenticatedUser.currentTenantId();
 
-        Usuario usuario = usuarioRepository.findByIdAndDeletedAtIsNull(userId)
+        Usuario usuario = usuarioRepository.findByIdAndExcluidoEmIsNull(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuario autenticado nao encontrado."));
         Escritorio escritorio = escritorioRepository.findById(tenantId)
                 .orElseThrow(() -> new ResourceNotFoundException("Escritorio nao encontrado."));

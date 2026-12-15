@@ -1,19 +1,13 @@
 package com.projetoadvogado.iam.domain;
 
+import com.projetoadvogado.shared.audit.EntidadeBaseAuditoria;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-
-import java.util.UUID;
 
 @Entity
 @Table(name = "permissoes")
-public class Permissao {
-
-    @Id
-    @Column(name = "id", nullable = false, updatable = false)
-    private UUID id;
+public class Permissao extends EntidadeBaseAuditoria {
 
     @Column(name = "codigo", nullable = false, unique = true, length = 100)
     private String codigo;
@@ -30,7 +24,6 @@ public class Permissao {
     @Column(name = "descricao", nullable = false, length = 255)
     private String descricao;
 
-    public UUID getId() { return id; }
     public String getCodigo() { return codigo; }
     public String getModulo() { return modulo; }
     public String getRecurso() { return recurso; }

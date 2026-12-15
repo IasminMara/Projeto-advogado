@@ -12,16 +12,16 @@ import java.util.UUID;
 public interface FuncionarioRepository extends JpaRepository<Funcionario, UUID> {
 
     @EntityGraph(attributePaths = {"tipoVinculo", "departamento", "cargo"})
-    List<Funcionario> findAllByDeletedAtIsNullOrderByNomeCompletoAsc();
+    List<Funcionario> findAllByExcluidoEmIsNullOrderByNomeCompletoAsc();
 
     @EntityGraph(attributePaths = {"tipoVinculo", "departamento", "cargo"})
-    List<Funcionario> findAllByStatusAndDeletedAtIsNullOrderByNomeCompletoAsc(FuncionarioStatus status);
+    List<Funcionario> findAllByStatusAndExcluidoEmIsNullOrderByNomeCompletoAsc(FuncionarioStatus status);
 
     @EntityGraph(attributePaths = {"tipoVinculo", "departamento", "cargo"})
-    List<Funcionario> findAllByTipoVinculoIdAndDeletedAtIsNullOrderByNomeCompletoAsc(UUID tipoVinculoId);
+    List<Funcionario> findAllByTipoVinculoIdAndExcluidoEmIsNullOrderByNomeCompletoAsc(UUID tipoVinculoId);
 
     @EntityGraph(attributePaths = {"tipoVinculo", "departamento", "cargo"})
-    Optional<Funcionario> findByIdAndDeletedAtIsNull(UUID id);
+    Optional<Funcionario> findByIdAndExcluidoEmIsNull(UUID id);
 
-    boolean existsByCpfCnpjAndDeletedAtIsNull(String cpfCnpj);
+    boolean existsByCpfCnpjAndExcluidoEmIsNull(String cpfCnpj);
 }

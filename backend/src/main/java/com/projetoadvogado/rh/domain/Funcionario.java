@@ -1,6 +1,6 @@
 package com.projetoadvogado.rh.domain;
 
-import com.projetoadvogado.shared.audit.BaseTenantEntity;
+import com.projetoadvogado.shared.audit.EntidadeBaseEscritorio;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -13,13 +13,12 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Map;
 
 @Entity
 @Table(name = "funcionarios")
-public class Funcionario extends BaseTenantEntity {
+public class Funcionario extends EntidadeBaseEscritorio {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "tipo_vinculo_id", nullable = false)
@@ -80,9 +79,6 @@ public class Funcionario extends BaseTenantEntity {
     @Column(name = "observacoes", columnDefinition = "text")
     private String observacoes;
 
-    @Column(name = "deleted_at")
-    private Instant deletedAt;
-
     public TipoVinculo getTipoVinculo() { return tipoVinculo; }
     public void setTipoVinculo(TipoVinculo tipoVinculo) { this.tipoVinculo = tipoVinculo; }
     public Departamento getDepartamento() { return departamento; }
@@ -119,6 +115,4 @@ public class Funcionario extends BaseTenantEntity {
     public void setDadosBancarios(Map<String, Object> dadosBancarios) { this.dadosBancarios = dadosBancarios; }
     public String getObservacoes() { return observacoes; }
     public void setObservacoes(String observacoes) { this.observacoes = observacoes; }
-    public Instant getDeletedAt() { return deletedAt; }
-    public void setDeletedAt(Instant deletedAt) { this.deletedAt = deletedAt; }
 }
