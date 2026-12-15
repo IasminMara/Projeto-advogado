@@ -24,4 +24,6 @@ public interface ContaPagarRepository extends JpaRepository<ContaPagar, UUID> {
 
     @EntityGraph(attributePaths = {"fornecedor", "funcionario", "categoria", "centroCusto"})
     Optional<ContaPagar> findByIdAndDeletedAtIsNull(UUID id);
+
+    boolean existsByFuncionarioIdAndDataCompetenciaAndDeletedAtIsNull(UUID funcionarioId, LocalDate dataCompetencia);
 }

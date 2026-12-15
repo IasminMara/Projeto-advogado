@@ -575,6 +575,26 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Future<void> _gerarFolhaMesAtual() async {
+    try {
+      final now = DateTime.now();
+      final comp = '${now.year}-${now.month.toString().padLeft(2, '0')}-01';
+      final res = await widget.api.gerarFolhaContasPagar(comp);
+      await _carregarDados();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Folha fechada: ${res['contasGeradas']} conta(s) gerada(s) '
+            '(R\$ ${res['valorTotalGerado']}), ${res['ignoradasJaExistentes']} ja existente(s).',
+          ),
+        ),
+      );
+    } catch (e) {
+      _mostrarErro(e);
+    }
+  }
+
   Widget _buildEquipeTab() {
     final gruposUsuario = (widget.session['grupos'] as List<dynamic>).join(', ');
     return ListView(
@@ -588,7 +608,17 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
         const SizedBox(height: 16),
-        Text('Funcionarios (${_funcionarios.length})', style: Theme.of(context).textTheme.titleMedium),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text('Funcionarios (${_funcionarios.length})', style: Theme.of(context).textTheme.titleMedium),
+            FilledButton.tonalIcon(
+              onPressed: _funcionarios.isEmpty ? null : _gerarFolhaMesAtual,
+              icon: const Icon(Icons.receipt_long, size: 18),
+              label: const Text('Fechar Folha'),
+            ),
+          ],
+        ),
         const SizedBox(height: 8),
         if (_funcionarios.isEmpty)
           const Card(child: Padding(padding: EdgeInsets.all(16), child: Text('Nenhum funcionario cadastrado.')))
