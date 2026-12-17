@@ -38,10 +38,16 @@ Future<bool> abrirDetalheCliente({
   final obsCtrl = TextEditingController(text: '${cliente['observacoes'] ?? ''}');
 
   List<dynamic> contatos = [];
+  Map<String, dynamic>? acessoPortal;
   try {
     contatos = await api.listarContatosCliente(cliente['id'] as String);
   } catch (_) {
     // Mantem lista vazia caso o backend nao retorne contatos
+  }
+  try {
+    acessoPortal = await api.consultarAcessoPortalCliente(cliente['id'] as String);
+  } catch (_) {
+    acessoPortal = null;
   }
   if (!context.mounted) return false;
 
@@ -191,6 +197,108 @@ Future<bool> abrirDetalheCliente({
                         },
                       ),
                     )),
+                const SizedBox(height: 16),
+                Card(
+                  color: Theme.of(ctx).colorScheme.surfaceContainerHighest,
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(Icons.lock_person_outlined, size: 20),
+                            const SizedBox(width: 8),
+                            Text('Portal do Cliente', style: Theme.of(ctx).textTheme.titleSmall),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          acessoPortal != null && acessoPortal!['ativo'] == true
+                              ? 'Acesso ativo: ${acessoPortal!['email']}'
+                              : 'Cliente ainda sem acesso ativo ao Portal.',
+                          style: Theme.of(ctx).textTheme.bodySmall,
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          children: [
+                            FilledButton.tonalIcon(
+                              onPressed: () async {
+                                final pEmailCtrl = TextEditingController(
+                                  text: '${acessoPortal?['email'] ?? emailCtrl.text}',
+                                );
+                                final pSenhaCtrl = TextEditingController();
+                                final ok = await showDialog<bool>(
+                                  context: ctx,
+                                  builder: (dCtx) => AlertDialog(
+                                    title: const Text('Liberar Acesso ao Portal'),
+                                    content: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        TextField(
+                                          controller: pEmailCtrl,
+                                          decoration: const InputDecoration(labelText: 'E-mail de login do cliente'),
+                                        ),
+                                        TextField(
+                                          controller: pSenhaCtrl,
+                                          obscureText: true,
+                                          decoration: const InputDecoration(labelText: 'Senha inicial (min. 6 chars)'),
+                                        ),
+                                      ],
+                                    ),
+                                    actions: [
+                                      TextButton(
+                                        onPressed: () => Navigator.pop(dCtx, false),
+                                        child: const Text('Cancelar'),
+                                      ),
+                                      FilledButton(
+                                        onPressed: () async {
+                                          try {
+                                            final novo = await api.liberarAcessoPortalCliente(
+                                              clienteId: cliente['id'] as String,
+                                              email: pEmailCtrl.text.trim(),
+                                              senhaInicial: pSenhaCtrl.text,
+                                            );
+                                            acessoPortal = novo;
+                                            if (dCtx.mounted) Navigator.pop(dCtx, true);
+                                          } catch (e) {
+                                            onError(e);
+                                          }
+                                        },
+                                        child: const Text('Liberar'),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                                if (ok == true) setModalState(() {});
+                              },
+                              icon: const Icon(Icons.vpn_key_outlined, size: 18),
+                              label: Text(
+                                acessoPortal != null && acessoPortal!['ativo'] == true
+                                    ? 'Redefinir Senha'
+                                    : 'Liberar Acesso ao Portal',
+                              ),
+                            ),
+                            if (acessoPortal != null && acessoPortal!['ativo'] == true)
+                              OutlinedButton.icon(
+                                onPressed: () async {
+                                  try {
+                                    await api.revogarAcessoPortalCliente(cliente['id'] as String);
+                                    setModalState(() => acessoPortal = {...acessoPortal!, 'ativo': false});
+                                  } catch (e) {
+                                    onError(e);
+                                  }
+                                },
+                                icon: const Icon(Icons.block, size: 18),
+                                label: const Text('Revogar'),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
                 const SizedBox(height: 16),
                 Row(
                   children: [

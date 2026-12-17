@@ -84,4 +84,74 @@ void main() {
     expect(api.isAuthenticated, isFalse);
     expect(await storage.lerRefreshToken(), isNull);
   });
+
+  test('executa fluxos do Portal do Cliente (gestao pelo advogado e consulta pelo cliente)', () async {
+    bool revogado = false;
+    final mockHttp = MockClient((req) async {
+      if (req.url.path == '/api/v1/clientes/c1/acesso-portal') {
+        if (req.method == 'GET') return http.Response('', 404);
+        if (req.method == 'POST') {
+          return http.Response(
+            jsonEncode({'usuarioId': 'u1', 'clienteId': 'c1', 'email': 'cli@mail.com', 'ativo': true}),
+            201,
+          );
+        }
+        if (req.method == 'DELETE') {
+          revogado = true;
+          return http.Response('', 204);
+        }
+      }
+      if (req.url.path == '/api/v1/portal-cliente/meus-processos') {
+        return http.Response(
+          jsonEncode([{'id': 'p1', 'numeroCnj': '00022111120268260100', 'titulo': 'Acao Alice'}]),
+          200,
+        );
+      }
+      if (req.url.path == '/api/v1/portal-cliente/meus-processos/p1') {
+        return http.Response(
+          jsonEncode({'id': 'p1', 'titulo': 'Acao Alice', 'andamentos': [], 'prazos': [], 'documentos': []}),
+          200,
+        );
+      }
+      if (req.url.path == '/api/v1/portal-cliente/meus-processos/p1/documentos/d1/download') {
+        return http.Response.bytes(utf8.encode('%PDF-1.7'), 200);
+      }
+      if (req.url.path == '/api/v1/portal-cliente/meus-contratos') {
+        return http.Response(
+          jsonEncode([{'id': 'ct1', 'numeroContrato': 'CTR-1', 'valorTotal': 2000.0, 'parcelas': []}]),
+          200,
+        );
+      }
+      return http.Response('Not Found', 404);
+    });
+
+    final api = ProjetoAdvogadoApiClient(
+      baseUrl: 'http://localhost:8080',
+      httpClient: mockHttp,
+      storage: MemoriaSessaoStorage(),
+    );
+    api.setToken('jwt-teste');
+
+    expect(await api.consultarAcessoPortalCliente('c1'), isNull);
+    final liberado = await api.liberarAcessoPortalCliente(
+      clienteId: 'c1',
+      email: 'cli@mail.com',
+      senhaInicial: 'portal123',
+    );
+    expect(liberado['ativo'], isTrue);
+
+    final procs = await api.listarMeusProcessosPortal();
+    expect(procs, hasLength(1));
+    final det = await api.detalharMeuProcessoPortal('p1');
+    expect(det['titulo'], 'Acao Alice');
+
+    final bytes = await api.baixarDocumentoPortal('p1', 'd1');
+    expect(utf8.decode(bytes), '%PDF-1.7');
+
+    final contratos = await api.listarMeusContratosPortal();
+    expect(contratos, hasLength(1));
+
+    await api.revogarAcessoPortalCliente('c1');
+    expect(revogado, isTrue);
+  });
 }

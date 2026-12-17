@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../services/api_client.dart';
 import '../utils/formatadores_br.dart';
 import 'home_screen.dart';
+import 'portal_cliente_screen.dart';
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key, required this.api, this.tentarRestaurarSessao = true});
@@ -33,6 +34,13 @@ class _AuthScreenState extends State<AuthScreen> {
     }
   }
 
+  Widget _telaDestino(Map<String, dynamic> session) {
+    final isCliente = session['tipoAcesso'] == 'CLIENTE' || session['clienteId'] != null;
+    return isCliente
+        ? PortalClienteScreen(api: widget.api, session: session)
+        : HomeScreen(api: widget.api, session: session);
+  }
+
   Future<void> _restaurarSessaoSalva() async {
     setState(() => _restaurando = true);
     try {
@@ -40,7 +48,7 @@ class _AuthScreenState extends State<AuthScreen> {
       if (!mounted) return;
       if (session != null) {
         Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => HomeScreen(api: widget.api, session: session)),
+          MaterialPageRoute(builder: (_) => _telaDestino(session)),
         );
         return;
       }
@@ -81,7 +89,7 @@ class _AuthScreenState extends State<AuthScreen> {
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
-          builder: (_) => HomeScreen(api: widget.api, session: session),
+          builder: (_) => _telaDestino(session),
         ),
       );
     } catch (e) {
