@@ -17,8 +17,13 @@ import com.projetoadvogado.rh.repository.FuncionarioRepository;
 import com.projetoadvogado.shared.exception.BusinessException;
 import com.projetoadvogado.shared.exception.ConflictException;
 import com.projetoadvogado.shared.exception.ResourceNotFoundException;
+import com.projetoadvogado.shared.storage.ArmazenamentoArquivos;
+import com.projetoadvogado.shared.storage.RespostaArquivoUtil;
+import com.projetoadvogado.shared.storage.RespostaArquivoUtil.ArquivoDownload;
+import com.projetoadvogado.shared.tenancy.TenantContext;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -34,19 +39,22 @@ public class ContratoService {
     private final ClienteRepository clienteRepository;
     private final FornecedorRepository fornecedorRepository;
     private final FuncionarioRepository funcionarioRepository;
+    private final ArmazenamentoArquivos armazenamento;
 
     public ContratoService(
             ContratoRepository contratoRepository,
             ContratoParcelaRepository parcelaRepository,
             ClienteRepository clienteRepository,
             FornecedorRepository fornecedorRepository,
-            FuncionarioRepository funcionarioRepository
+            FuncionarioRepository funcionarioRepository,
+            ArmazenamentoArquivos armazenamento
     ) {
         this.contratoRepository = contratoRepository;
         this.parcelaRepository = parcelaRepository;
         this.clienteRepository = clienteRepository;
         this.fornecedorRepository = fornecedorRepository;
         this.funcionarioRepository = funcionarioRepository;
+        this.armazenamento = armazenamento;
     }
 
     @Transactional(readOnly = true)
@@ -145,6 +153,34 @@ public class ContratoService {
     }
 
     @Transactional
+    public ContratoResponse uploadDocumento(UUID id, MultipartFile arquivo) {
+        Contrato contrato = contratoRepository.findByIdAndExcluidoEmIsNull(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Contrato nao encontrado."));
+        ArmazenamentoArquivos.ArquivoSalvo salvo = armazenamento.salvar(
+                TenantContext.requireCurrentTenant(), "contratos", arquivo);
+        contrato.setChaveDocumento(salvo.chaveArquivo());
+        Contrato atualizado = contratoRepository.save(contrato);
+        List<ParcelaResponse> parcelas = parcelaRepository.findAllByContratoIdOrderByNumeroParcelaAsc(id)
+                .stream().map(this::toParcelaResponse).toList();
+        return toResponse(atualizado, parcelas);
+    }
+
+    @Transactional(readOnly = true)
+    public ArquivoDownload baixarDocumento(UUID id) {
+        Contrato contrato = contratoRepository.findByIdAndExcluidoEmIsNull(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Contrato nao encontrado."));
+        if (contrato.getChaveDocumento() == null || contrato.getChaveDocumento().isBlank()) {
+            throw new ResourceNotFoundException("Este contrato ainda nao possui documento anexado.");
+        }
+        byte[] bytes = armazenamento.baixar(TenantContext.requireCurrentTenant(), contrato.getChaveDocumento());
+        return new ArquivoDownload(
+                RespostaArquivoUtil.extrairNomeDaChave(contrato.getChaveDocumento()),
+                "application/octet-stream",
+                bytes
+        );
+    }
+
+    @Transactional
     public void remover(UUID id) {
         Contrato contrato = contratoRepository.findByIdAndExcluidoEmIsNull(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Contrato nao encontrado."));
@@ -212,6 +248,7 @@ public class ContratoService {
                 c.getDataFim(),
                 c.isRenovacaoAutomatica(),
                 c.getStatus(),
+                c.getChaveDocumento(),
                 c.getObservacoes(),
                 parcelas
         );

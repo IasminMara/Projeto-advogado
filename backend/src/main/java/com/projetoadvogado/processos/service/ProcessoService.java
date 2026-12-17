@@ -11,8 +11,12 @@ import com.projetoadvogado.rh.domain.Funcionario;
 import com.projetoadvogado.rh.repository.FuncionarioRepository;
 import com.projetoadvogado.shared.exception.ConflictException;
 import com.projetoadvogado.shared.exception.ResourceNotFoundException;
+import com.projetoadvogado.shared.storage.ArmazenamentoArquivos;
+import com.projetoadvogado.shared.storage.RespostaArquivoUtil.ArquivoDownload;
+import com.projetoadvogado.shared.tenancy.TenantContext;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Instant;
 import java.util.List;
@@ -30,6 +34,7 @@ public class ProcessoService {
     private final ClienteRepository clienteRepository;
     private final ContratoRepository contratoRepository;
     private final FuncionarioRepository funcionarioRepository;
+    private final ArmazenamentoArquivos armazenamento;
 
     public ProcessoService(
             ProcessoRepository processoRepository,
@@ -40,7 +45,8 @@ public class ProcessoService {
             ProcessoDocumentoRepository documentoRepository,
             ClienteRepository clienteRepository,
             ContratoRepository contratoRepository,
-            FuncionarioRepository funcionarioRepository
+            FuncionarioRepository funcionarioRepository,
+            ArmazenamentoArquivos armazenamento
     ) {
         this.processoRepository = processoRepository;
         this.parteRepository = parteRepository;
@@ -51,6 +57,7 @@ public class ProcessoService {
         this.clienteRepository = clienteRepository;
         this.contratoRepository = contratoRepository;
         this.funcionarioRepository = funcionarioRepository;
+        this.armazenamento = armazenamento;
     }
 
     @Transactional(readOnly = true)
@@ -206,6 +213,43 @@ public class ProcessoService {
         doc.setTipoConteudo(req.tipoConteudo());
         doc.setTamanhoEmBytes(req.tamanhoEmBytes());
         return toDocumentoResponse(documentoRepository.save(doc));
+    }
+
+    @Transactional
+    public DocumentoResponse uploadDocumento(
+            UUID processoId,
+            MultipartFile arquivo,
+            String tipoPeca,
+            UUID andamentoId
+    ) {
+        Processo p = requireProcesso(processoId);
+        ProcessoAndamento andamento = andamentoId != null
+                ? andamentoRepository.findById(andamentoId)
+                .orElseThrow(() -> new ResourceNotFoundException("Andamento nao encontrado."))
+                : null;
+
+        ArmazenamentoArquivos.ArquivoSalvo salvo = armazenamento.salvar(
+                TenantContext.requireCurrentTenant(), "processos", arquivo);
+
+        ProcessoDocumento doc = new ProcessoDocumento();
+        doc.setProcesso(p);
+        doc.setAndamento(andamento);
+        doc.setNomeArquivo(salvo.nomeArquivo());
+        doc.setTipoPeca(tipoPeca != null && !tipoPeca.isBlank() ? tipoPeca.trim() : "PECA_PROCESSUAL");
+        doc.setChaveArquivo(salvo.chaveArquivo());
+        doc.setTipoConteudo(salvo.tipoConteudo());
+        doc.setTamanhoEmBytes(salvo.tamanhoEmBytes());
+        return toDocumentoResponse(documentoRepository.save(doc));
+    }
+
+    @Transactional(readOnly = true)
+    public ArquivoDownload baixarDocumento(UUID processoId, UUID documentoId) {
+        requireProcesso(processoId);
+        ProcessoDocumento doc = documentoRepository
+                .findByIdAndProcessoIdAndExcluidoEmIsNull(documentoId, processoId)
+                .orElseThrow(() -> new ResourceNotFoundException("Documento do processo nao encontrado."));
+        byte[] bytes = armazenamento.baixar(TenantContext.requireCurrentTenant(), doc.getChaveArquivo());
+        return new ArquivoDownload(doc.getNomeArquivo(), doc.getTipoConteudo(), bytes);
     }
 
     @Transactional

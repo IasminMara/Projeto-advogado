@@ -12,8 +12,13 @@ import com.projetoadvogado.rh.repository.FuncionarioRepository;
 import com.projetoadvogado.shared.audit.AuditService;
 import com.projetoadvogado.shared.exception.BusinessException;
 import com.projetoadvogado.shared.exception.ResourceNotFoundException;
+import com.projetoadvogado.shared.storage.ArmazenamentoArquivos;
+import com.projetoadvogado.shared.storage.RespostaArquivoUtil;
+import com.projetoadvogado.shared.storage.RespostaArquivoUtil.ArquivoDownload;
+import com.projetoadvogado.shared.tenancy.TenantContext;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -33,6 +38,7 @@ public class ContasPagarService {
     private final ContaBancariaRepository contaBancariaRepository;
     private final MovimentacaoFinanceiraRepository movimentacaoRepository;
     private final AuditService auditService;
+    private final ArmazenamentoArquivos armazenamento;
 
     public ContasPagarService(
             ContaPagarRepository contaPagarRepository,
@@ -43,7 +49,8 @@ public class ContasPagarService {
             CentroCustoRepository centroCustoRepository,
             ContaBancariaRepository contaBancariaRepository,
             MovimentacaoFinanceiraRepository movimentacaoRepository,
-            AuditService auditService
+            AuditService auditService,
+            ArmazenamentoArquivos armazenamento
     ) {
         this.contaPagarRepository = contaPagarRepository;
         this.fornecedorRepository = fornecedorRepository;
@@ -54,6 +61,7 @@ public class ContasPagarService {
         this.contaBancariaRepository = contaBancariaRepository;
         this.movimentacaoRepository = movimentacaoRepository;
         this.auditService = auditService;
+        this.armazenamento = armazenamento;
     }
 
     @Transactional(readOnly = true)
@@ -202,6 +210,31 @@ public class ContasPagarService {
         }
         cp.setStatus(ContaPagar.Status.CANCELADO);
         return toResponse(contaPagarRepository.save(cp));
+    }
+
+    @Transactional
+    public ContaPagarResponse uploadComprovante(UUID id, MultipartFile arquivo) {
+        ContaPagar cp = contaPagarRepository.findByIdAndExcluidoEmIsNull(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Conta a pagar nao encontrada."));
+        ArmazenamentoArquivos.ArquivoSalvo salvo = armazenamento.salvar(
+                TenantContext.requireCurrentTenant(), "financeiro", arquivo);
+        cp.setChaveComprovante(salvo.chaveArquivo());
+        return toResponse(contaPagarRepository.save(cp));
+    }
+
+    @Transactional(readOnly = true)
+    public ArquivoDownload baixarComprovante(UUID id) {
+        ContaPagar cp = contaPagarRepository.findByIdAndExcluidoEmIsNull(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Conta a pagar nao encontrada."));
+        if (cp.getChaveComprovante() == null || cp.getChaveComprovante().isBlank()) {
+            throw new ResourceNotFoundException("Esta conta a pagar ainda nao possui comprovante anexado.");
+        }
+        byte[] bytes = armazenamento.baixar(TenantContext.requireCurrentTenant(), cp.getChaveComprovante());
+        return new ArquivoDownload(
+                RespostaArquivoUtil.extrairNomeDaChave(cp.getChaveComprovante()),
+                "application/octet-stream",
+                bytes
+        );
     }
 
     @Transactional

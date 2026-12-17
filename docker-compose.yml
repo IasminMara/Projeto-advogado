@@ -31,6 +31,24 @@ services:
       mysql:
         condition: service_healthy
 
+  minio:
+    image: minio/minio:latest
+    container_name: projetoadvogado-minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-projetoadvogado}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-projetoadvogado123}
+    ports:
+      - "${MINIO_API_PORT:-9100}:9000"
+      - "${MINIO_CONSOLE_PORT:-9101}:9001"
+    volumes:
+      - projetoadvogado_miniodata:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
   sonarqube:
     image: sonarqube:community
     container_name: projetoadvogado-sonarqube
@@ -47,6 +65,7 @@ services:
 
 volumes:
   projetoadvogado_mysqldata:
+  projetoadvogado_miniodata:
   sonarqube_data:
   sonarqube_extensions:
   sonarqube_logs:
