@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import '../services/api_client.dart';
+import '../utils/formatadores_br.dart';
 import 'auth_screen.dart';
 
-/// Dialogo de autoexclusao de conta conforme LGPD Art. 16 e politicas da Google Play / App Store.
+/// Central de Privacidade LGPD: Portabilidade (JSON Art. 18, V), Autoexclusao de Conta (Art. 16 / Lojas)
+/// e Encerramento Seguro do Escritorio (exclusivo Socio Administrador com senha + CNPJ).
 Future<void> abrirDialogoExcluirMinhaConta({
   required BuildContext context,
   required ProjetoAdvogadoApiClient api,
   required bool isClientePortal,
+  bool isSocioAdmin = false,
 }) async {
   final senhaCtrl = TextEditingController();
   final motivoCtrl = TextEditingController();
@@ -21,8 +24,30 @@ Future<void> abrirDialogoExcluirMinhaConta({
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              OutlinedButton.icon(
+                onPressed: enviando
+                    ? null
+                    : () async {
+                        try {
+                          final bytes = await api.exportarMeusDadosLgpd();
+                          if (!ctx.mounted) return;
+                          ScaffoldMessenger.of(ctx).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                'Dados pessoais exportados em JSON (${bytes.length} bytes — LGPD Art. 18, V).',
+                              ),
+                            ),
+                          );
+                        } catch (e) {
+                          setState(() => erro = e.toString().replaceFirst('Exception: ', ''));
+                        }
+                      },
+                icon: const Icon(Icons.download_outlined),
+                label: const Text('Exportar Meus Dados (JSON — LGPD)'),
+              ),
+              const Divider(height: 20),
               Text(
                 isClientePortal
                     ? 'Seu acesso ao Portal sera encerrado imediatamente e seu e-mail de login sera anonimizado. '
@@ -41,6 +66,20 @@ Future<void> abrirDialogoExcluirMinhaConta({
                 controller: motivoCtrl,
                 decoration: const InputDecoration(labelText: 'Motivo (opcional)'),
               ),
+              if (isSocioAdmin && !isClientePortal) ...[
+                const Divider(height: 20),
+                TextButton.icon(
+                  style: TextButton.styleFrom(foregroundColor: Theme.of(ctx).colorScheme.error),
+                  onPressed: enviando
+                      ? null
+                      : () async {
+                          Navigator.pop(ctx, false);
+                          await abrirDialogoEncerrarEscritorio(context: context, api: api);
+                        },
+                  icon: const Icon(Icons.business_center_outlined, size: 18),
+                  label: const Text('Encerrar Escritorio Completo (Socio Admin)'),
+                ),
+              ],
               if (erro != null) ...[
                 const SizedBox(height: 10),
                 Text(erro!, style: TextStyle(color: Theme.of(ctx).colorScheme.error)),
@@ -93,6 +132,105 @@ Future<void> abrirDialogoExcluirMinhaConta({
   );
 
   if (excluido == true && context.mounted) {
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(
+        builder: (_) => AuthScreen(api: api, tentarRestaurarSessao: false),
+      ),
+      (_) => false,
+    );
+  }
+}
+
+/// Dialogo de encerramento completo do escritorio (exclusivo Socio Administrador).
+Future<void> abrirDialogoEncerrarEscritorio({
+  required BuildContext context,
+  required ProjetoAdvogadoApiClient api,
+}) async {
+  final senhaCtrl = TextEditingController();
+  final cnpjCtrl = TextEditingController();
+  final motivoCtrl = TextEditingController();
+  String? erro;
+  bool enviando = false;
+
+  final encerrado = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setState) => AlertDialog(
+        title: const Text('Encerrar Escritorio Completo'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Atencao: esta acao inativa o escritorio, desativa todos os usuarios (equipe e clientes) '
+                'e revoga imediatamente todas as sessoes ativas. Os dados ficam retidos em modo inativo conforme a LGPD.',
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: cnpjCtrl,
+                keyboardType: TextInputType.number,
+                inputFormatters: [CpfCnpjInputFormatter()],
+                decoration: const InputDecoration(labelText: 'Digite o CNPJ do escritorio para confirmar'),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: senhaCtrl,
+                obscureText: true,
+                decoration: const InputDecoration(labelText: 'Senha do Socio Administrador'),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: motivoCtrl,
+                decoration: const InputDecoration(labelText: 'Motivo do encerramento (opcional)'),
+              ),
+              if (erro != null) ...[
+                const SizedBox(height: 10),
+                Text(erro!, style: TextStyle(color: Theme.of(ctx).colorScheme.error)),
+              ],
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: enviando ? null : () => Navigator.pop(ctx, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Theme.of(ctx).colorScheme.error),
+            onPressed: enviando
+                ? null
+                : () async {
+                    if (senhaCtrl.text.isEmpty || cnpjCtrl.text.isEmpty) {
+                      setState(() => erro = 'Informe o CNPJ e sua senha para confirmar.');
+                      return;
+                    }
+                    setState(() {
+                      enviando = true;
+                      erro = null;
+                    });
+                    try {
+                      await api.encerrarEscritorio(
+                        senhaAtual: senhaCtrl.text,
+                        cnpjConfirmacao: FormatadoresBr.apenasDigitos(cnpjCtrl.text),
+                        motivo: motivoCtrl.text.trim(),
+                      );
+                      if (ctx.mounted) Navigator.pop(ctx, true);
+                    } catch (e) {
+                      setState(() {
+                        enviando = false;
+                        erro = e.toString().replaceFirst('Exception: ', '');
+                      });
+                    }
+                  },
+            child: const Text('Encerrar Escritorio'),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  if (encerrado == true && context.mounted) {
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(
         builder: (_) => AuthScreen(api: api, tentarRestaurarSessao: false),

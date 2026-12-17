@@ -148,6 +148,39 @@ class ProjetoAdvogadoApiClient {
     await _storage.limpar();
   }
 
+  /// Portabilidade de dados pessoais em JSON (LGPD Art. 18, V).
+  Future<Uint8List> exportarMeusDadosLgpd() async {
+    final res = await _executarComRefresh(
+      () => _http.get(
+        Uri.parse('$baseUrl/api/v1/auth/minha-conta/exportar'),
+        headers: {if (_token != null) 'Authorization': 'Bearer $_token'},
+      ),
+    );
+    return res.bodyBytes;
+  }
+
+  /// Encerramento completo do escritorio (exclusivo Socio Administrador, exige senha + CNPJ).
+  Future<void> encerrarEscritorio({
+    required String senhaAtual,
+    required String cnpjConfirmacao,
+    String? motivo,
+  }) async {
+    await _executarComRefresh(
+      () => _http.post(
+        Uri.parse('$baseUrl/api/v1/escritorio/encerrar'),
+        headers: _headers,
+        body: jsonEncode({
+          'senhaAtual': senhaAtual,
+          'cnpjConfirmacao': cnpjConfirmacao,
+          if (motivo != null && motivo.isNotEmpty) 'motivo': motivo,
+        }),
+      ),
+    );
+    _token = null;
+    _refreshToken = null;
+    await _storage.limpar();
+  }
+
   Future<void> _persistirSessao(Map<String, dynamic> data) async {
     _token = data['accessToken'] as String?;
     _refreshToken = data['refreshToken'] as String? ?? _refreshToken;

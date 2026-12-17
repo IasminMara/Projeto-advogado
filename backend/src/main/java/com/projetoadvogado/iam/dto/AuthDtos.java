@@ -81,6 +81,19 @@ public final class AuthDtos {
     ) {
     }
 
+    public record EncerrarEscritorioRequest(
+            @NotBlank(message = "Senha atual e obrigatoria")
+            String senhaAtual,
+
+            @NotBlank(message = "Confirmacao do CNPJ do escritorio e obrigatoria")
+            @Size(min = 14, max = 18)
+            String cnpjConfirmacao,
+
+            @Size(max = 500)
+            String motivo
+    ) {
+    }
+
     public record AuthResponse(
             String accessToken,
             String refreshToken,

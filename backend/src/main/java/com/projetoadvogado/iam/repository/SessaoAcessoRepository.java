@@ -15,6 +15,8 @@ public interface SessaoAcessoRepository extends JpaRepository<SessaoAcesso, UUID
 
     List<SessaoAcesso> findAllByUsuarioIdAndRevogadaFalseAndExcluidoEmIsNull(UUID usuarioId);
 
+    List<SessaoAcesso> findAllByRevogadaFalseAndExcluidoEmIsNull();
+
     @Query(value = """
             SELECT s.escritorio_id
             FROM sessoes_acesso s
