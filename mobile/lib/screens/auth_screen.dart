@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import '../services/api_client.dart';
+import '../utils/formatadores_br.dart';
 import 'home_screen.dart';
 
 class AuthScreen extends StatefulWidget {
-  const AuthScreen({super.key, required this.api});
+  const AuthScreen({super.key, required this.api, this.tentarRestaurarSessao = true});
 
   final ProjetoAdvogadoApiClient api;
+  final bool tentarRestaurarSessao;
 
   @override
   State<AuthScreen> createState() => _AuthScreenState();
@@ -14,6 +16,7 @@ class AuthScreen extends StatefulWidget {
 class _AuthScreenState extends State<AuthScreen> {
   bool _isRegister = false;
   bool _loading = false;
+  bool _restaurando = false;
   String? _error;
 
   final _razaoCtrl = TextEditingController();
@@ -21,6 +24,30 @@ class _AuthScreenState extends State<AuthScreen> {
   final _nomeCtrl = TextEditingController();
   final _emailCtrl = TextEditingController();
   final _senhaCtrl = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.tentarRestaurarSessao) {
+      _restaurarSessaoSalva();
+    }
+  }
+
+  Future<void> _restaurarSessaoSalva() async {
+    setState(() => _restaurando = true);
+    try {
+      final session = await widget.api.restaurarSessao();
+      if (!mounted) return;
+      if (session != null) {
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => HomeScreen(api: widget.api, session: session)),
+        );
+        return;
+      }
+    } finally {
+      if (mounted) setState(() => _restaurando = false);
+    }
+  }
 
   @override
   void dispose() {
@@ -41,7 +68,7 @@ class _AuthScreenState extends State<AuthScreen> {
       final session = _isRegister
           ? await widget.api.registerEscritorio(
               razaoSocial: _razaoCtrl.text.trim(),
-              cnpj: _cnpjCtrl.text.trim(),
+              cnpj: FormatadoresBr.apenasDigitos(_cnpjCtrl.text),
               adminNome: _nomeCtrl.text.trim(),
               adminEmail: _emailCtrl.text.trim(),
               adminSenha: _senhaCtrl.text,
@@ -66,6 +93,21 @@ class _AuthScreenState extends State<AuthScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_restaurando) {
+      return const Scaffold(
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircularProgressIndicator(),
+              SizedBox(height: 12),
+              Text('Restaurando sessao segura...'),
+            ],
+          ),
+        ),
+      );
+    }
+
     return Scaffold(
       appBar: AppBar(title: Text(_isRegister ? 'Novo Escritorio (SaaS)' : 'Projeto Advogado — Entrar')),
       body: Center(
@@ -97,7 +139,9 @@ class _AuthScreenState extends State<AuthScreen> {
                 const SizedBox(height: 12),
                 TextField(
                   controller: _cnpjCtrl,
-                  decoration: const InputDecoration(labelText: 'CNPJ (14 digitos)'),
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [CpfCnpjInputFormatter()],
+                  decoration: const InputDecoration(labelText: 'CNPJ (00.000.000/0001-00)'),
                 ),
                 const SizedBox(height: 12),
                 TextField(
