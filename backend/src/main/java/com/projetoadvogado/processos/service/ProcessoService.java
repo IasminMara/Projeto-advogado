@@ -212,6 +212,7 @@ public class ProcessoService {
         doc.setChaveArquivo(req.chaveArquivo().trim());
         doc.setTipoConteudo(req.tipoConteudo());
         doc.setTamanhoEmBytes(req.tamanhoEmBytes());
+        doc.setVisivelCliente(req.visivelCliente() == null || req.visivelCliente());
         return toDocumentoResponse(documentoRepository.save(doc));
     }
 
@@ -220,7 +221,8 @@ public class ProcessoService {
             UUID processoId,
             MultipartFile arquivo,
             String tipoPeca,
-            UUID andamentoId
+            UUID andamentoId,
+            boolean visivelCliente
     ) {
         Processo p = requireProcesso(processoId);
         ProcessoAndamento andamento = andamentoId != null
@@ -239,6 +241,7 @@ public class ProcessoService {
         doc.setChaveArquivo(salvo.chaveArquivo());
         doc.setTipoConteudo(salvo.tipoConteudo());
         doc.setTamanhoEmBytes(salvo.tamanhoEmBytes());
+        doc.setVisivelCliente(visivelCliente);
         return toDocumentoResponse(documentoRepository.save(doc));
     }
 
@@ -394,6 +397,7 @@ public class ProcessoService {
                 d.getChaveArquivo(),
                 d.getTipoConteudo(),
                 d.getTamanhoEmBytes(),
+                d.isVisivelCliente(),
                 d.getCriadoEm()
         );
     }

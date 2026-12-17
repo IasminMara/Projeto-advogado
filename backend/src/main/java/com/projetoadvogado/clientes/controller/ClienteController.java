@@ -1,10 +1,13 @@
 package com.projetoadvogado.clientes.controller;
 
 import com.projetoadvogado.clientes.domain.Cliente;
+import com.projetoadvogado.clientes.dto.ClienteDtos.AcessoPortalResponse;
 import com.projetoadvogado.clientes.dto.ClienteDtos.ClienteRequest;
 import com.projetoadvogado.clientes.dto.ClienteDtos.ClienteResponse;
 import com.projetoadvogado.clientes.dto.ClienteDtos.ContatoRequest;
 import com.projetoadvogado.clientes.dto.ClienteDtos.ContatoResponse;
+import com.projetoadvogado.clientes.dto.ClienteDtos.LiberarAcessoPortalRequest;
+import com.projetoadvogado.clientes.service.ClientePortalAcessoService;
 import com.projetoadvogado.clientes.service.ClienteService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -22,9 +25,11 @@ import java.util.UUID;
 public class ClienteController {
 
     private final ClienteService clienteService;
+    private final ClientePortalAcessoService portalAcessoService;
 
-    public ClienteController(ClienteService clienteService) {
+    public ClienteController(ClienteService clienteService, ClientePortalAcessoService portalAcessoService) {
         this.clienteService = clienteService;
+        this.portalAcessoService = portalAcessoService;
     }
 
     @GetMapping
@@ -103,5 +108,31 @@ public class ClienteController {
     @Operation(summary = "Remover contato do cliente (soft delete)")
     public void removerContato(@PathVariable UUID id, @PathVariable UUID contatoId) {
         clienteService.removerContato(id, contatoId);
+    }
+
+    @GetMapping("/{id}/acesso-portal")
+    @PreAuthorize("hasAuthority('CLIENTE:LER')")
+    @Operation(summary = "Consultar status do acesso do cliente ao Portal do Cliente")
+    public AcessoPortalResponse consultarAcessoPortal(@PathVariable UUID id) {
+        return portalAcessoService.consultarAcesso(id);
+    }
+
+    @PostMapping("/{id}/acesso-portal")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAuthority('CLIENTE:GERENCIAR')")
+    @Operation(summary = "Liberar ou atualizar senha/e-mail de acesso do cliente ao Portal")
+    public AcessoPortalResponse liberarAcessoPortal(
+            @PathVariable UUID id,
+            @Valid @RequestBody LiberarAcessoPortalRequest request
+    ) {
+        return portalAcessoService.liberarOuAtualizarAcesso(id, request);
+    }
+
+    @DeleteMapping("/{id}/acesso-portal")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasAuthority('CLIENTE:GERENCIAR')")
+    @Operation(summary = "Revogar (desativar) acesso do cliente ao Portal do Cliente")
+    public void revogarAcessoPortal(@PathVariable UUID id) {
+        portalAcessoService.revogarAcesso(id);
     }
 }

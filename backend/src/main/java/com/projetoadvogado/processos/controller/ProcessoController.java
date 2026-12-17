@@ -185,9 +185,10 @@ public class ProcessoController {
             @PathVariable UUID id,
             @RequestPart("arquivo") MultipartFile arquivo,
             @RequestParam(defaultValue = "PECA_PROCESSUAL") String tipoPeca,
-            @RequestParam(required = false) UUID andamentoId
+            @RequestParam(required = false) UUID andamentoId,
+            @RequestParam(defaultValue = "true") boolean visivelCliente
     ) {
-        return service.uploadDocumento(id, arquivo, tipoPeca, andamentoId);
+        return service.uploadDocumento(id, arquivo, tipoPeca, andamentoId, visivelCliente);
     }
 
     @GetMapping("/{id}/documentos/{documentoId}/download")

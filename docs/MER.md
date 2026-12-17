@@ -110,6 +110,7 @@ erDiagram
         varchar id PK "UUID"
         varchar escritorio_id FK
         varchar funcionario_id FK
+        varchar cliente_id FK "Portal do Cliente"
         varchar nome
         varchar email
         varchar senha_criptografada
@@ -637,6 +638,7 @@ erDiagram
         varchar chave_arquivo
         varchar tipo_conteudo
         bigint tamanho_em_bytes
+        boolean visivel_cliente "default true"
         datetime criado_em
         varchar criado_por_id FK
         varchar ip_criacao

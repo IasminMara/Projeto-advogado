@@ -30,6 +30,9 @@ public class ProcessoDocumento extends EntidadeBaseEscritorio {
     @Column(name = "tamanho_em_bytes")
     private Long tamanhoEmBytes;
 
+    @Column(name = "visivel_cliente", nullable = false)
+    private boolean visivelCliente = true;
+
     public Processo getProcesso() { return processo; }
     public void setProcesso(Processo processo) { this.processo = processo; }
     public ProcessoAndamento getAndamento() { return andamento; }
@@ -44,4 +47,6 @@ public class ProcessoDocumento extends EntidadeBaseEscritorio {
     public void setTipoConteudo(String tipoConteudo) { this.tipoConteudo = tipoConteudo; }
     public Long getTamanhoEmBytes() { return tamanhoEmBytes; }
     public void setTamanhoEmBytes(Long tamanhoEmBytes) { this.tamanhoEmBytes = tamanhoEmBytes; }
+    public boolean isVisivelCliente() { return visivelCliente; }
+    public void setVisivelCliente(boolean visivelCliente) { this.visivelCliente = visivelCliente; }
 }

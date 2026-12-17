@@ -80,6 +80,8 @@ public final class AuthDtos {
             UUID usuarioId,
             String nome,
             String email,
+            String tipoAcesso,
+            UUID clienteId,
             EscritorioResumo escritorio,
             List<String> grupos,
             List<String> permissions
@@ -91,6 +93,8 @@ public final class AuthDtos {
             String nome,
             String email,
             UUID funcionarioId,
+            UUID clienteId,
+            String tipoAcesso,
             EscritorioResumo escritorio,
             List<String> grupos,
             List<String> permissions

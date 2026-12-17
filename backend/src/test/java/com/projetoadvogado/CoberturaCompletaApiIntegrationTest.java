@@ -38,7 +38,7 @@ class CoberturaCompletaApiIntegrationTest {
 
         mockMvc.perform(get("/api/v1/permissoes").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(26));
+                .andExpect(jsonPath("$.length()").value(27));
 
         MvcResult grupoRes = mockMvc.perform(post("/api/v1/grupos")
                         .header("Authorization", "Bearer " + token)

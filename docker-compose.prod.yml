@@ -27,7 +27,7 @@ services:
       retries: 15
 
   minio:
-    image: minio/minio:latest
+    image: cgr.dev/chainguard/minio:latest
     container_name: projetoadvogado-minio-prod
     restart: unless-stopped
     command: server /data --console-address ":9001"

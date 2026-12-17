@@ -21,6 +21,9 @@ public class Usuario extends EntidadeBaseEscritorio {
     @Column(name = "funcionario_id")
     private UUID funcionarioId;
 
+    @Column(name = "cliente_id")
+    private UUID clienteId;
+
     @Column(name = "nome", nullable = false, length = 150)
     private String nome;
 
@@ -44,6 +47,9 @@ public class Usuario extends EntidadeBaseEscritorio {
 
     public UUID getFuncionarioId() { return funcionarioId; }
     public void setFuncionarioId(UUID funcionarioId) { this.funcionarioId = funcionarioId; }
+    public UUID getClienteId() { return clienteId; }
+    public void setClienteId(UUID clienteId) { this.clienteId = clienteId; }
+    public boolean isClientePortal() { return clienteId != null; }
     public String getNome() { return nome; }
     public void setNome(String nome) { this.nome = nome; }
     public String getEmail() { return email; }

@@ -94,7 +94,7 @@ public class AlertasAgendadosService {
     private ResultadoAlertas processarAlertasTenantAtual(int diasAntecedencia) {
         List<Usuario> usuariosAtivos = usuarioRepository.findAllByExcluidoEmIsNullOrderByNomeAsc()
                 .stream()
-                .filter(Usuario::isAtivo)
+                .filter(u -> u.isAtivo() && !u.isClientePortal())
                 .toList();
         if (usuariosAtivos.isEmpty()) {
             return new ResultadoAlertas(0, 0, 0);

@@ -16,5 +16,8 @@ public interface GrupoRepository extends JpaRepository<Grupo, UUID> {
     @EntityGraph(attributePaths = "vinculosPermissoes.permissao")
     Optional<Grupo> findByIdAndExcluidoEmIsNull(UUID id);
 
+    @EntityGraph(attributePaths = "vinculosPermissoes.permissao")
+    Optional<Grupo> findByNomeIgnoreCaseAndExcluidoEmIsNull(String nome);
+
     boolean existsByNomeIgnoreCaseAndExcluidoEmIsNull(String nome);
 }

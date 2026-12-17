@@ -120,14 +120,19 @@ public class AuthService {
                 financeiroSeedService.seedDefaults();
 
                 List<Permissao> todasPermissoes = permissaoRepository.findAll();
+                Set<Permissao> permissoesEquipe = todasPermissoes.stream()
+                        .filter(p -> !"PORTAL_CLIENTE".equals(p.getModulo()))
+                        .collect(java.util.stream.Collectors.toSet());
                 Grupo grupoAdmin = createSeedGrupo("Socio Administrador",
-                        "Acesso total ao escritorio", true, new HashSet<>(todasPermissoes));
+                        "Acesso total ao escritorio", true, permissoesEquipe);
                 createSeedGrupo("Advogado", "Gestao de processos, clientes e contratos", true,
                         filterByModules(todasPermissoes, Set.of("PROCESSOS", "CLIENTES", "CONTRATOS")));
                 createSeedGrupo("Financeiro", "Gestao de contas a pagar e fluxo de caixa", true,
                         filterByModules(todasPermissoes, Set.of("FINANCEIRO", "CONTRATOS")));
                 createSeedGrupo("RH", "Gestao de funcionarios e estrutura de RH", true,
                         filterByModules(todasPermissoes, Set.of("RH")));
+                createSeedGrupo("Cliente Portal", "Acesso do cliente aos proprios processos e contratos", true,
+                        filterByModules(todasPermissoes, Set.of("PORTAL_CLIENTE")));
 
                 Usuario admin = new Usuario();
                 admin.setNome(request.adminNome().trim());
@@ -283,6 +288,8 @@ public class AuthService {
                 usuario.getNome(),
                 usuario.getEmail(),
                 usuario.getFuncionarioId(),
+                usuario.getClienteId(),
+                usuario.isClientePortal() ? "CLIENTE" : "EQUIPE",
                 toEscritorioResumo(escritorio),
                 grupos,
                 permissions
@@ -341,6 +348,7 @@ public class AuthService {
                 escritorio.getId(),
                 usuario.getNome(),
                 usuario.getEmail(),
+                usuario.getClienteId(),
                 permissions
         );
         List<String> grupos = usuario.getGrupos().stream()
@@ -356,6 +364,8 @@ public class AuthService {
                 usuario.getId(),
                 usuario.getNome(),
                 usuario.getEmail(),
+                usuario.isClientePortal() ? "CLIENTE" : "EQUIPE",
+                usuario.getClienteId(),
                 toEscritorioResumo(escritorio),
                 grupos,
                 permissions
