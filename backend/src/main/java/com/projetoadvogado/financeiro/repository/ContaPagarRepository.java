@@ -26,4 +26,8 @@ public interface ContaPagarRepository extends JpaRepository<ContaPagar, UUID> {
     Optional<ContaPagar> findByIdAndExcluidoEmIsNull(UUID id);
 
     boolean existsByFuncionarioIdAndDataCompetenciaAndExcluidoEmIsNull(UUID funcionarioId, LocalDate dataCompetencia);
+
+    @EntityGraph(attributePaths = {"fornecedor", "categoria"})
+    List<ContaPagar> findAllByStatusInAndDataVencimentoLessThanEqualAndExcluidoEmIsNullOrderByDataVencimentoAsc(
+            List<ContaPagar.Status> statuses, LocalDate limite);
 }

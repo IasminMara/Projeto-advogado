@@ -2,6 +2,8 @@ package com.projetoadvogado.iam.controller;
 
 import com.projetoadvogado.iam.dto.NotificacaoDtos.NotificacaoRequest;
 import com.projetoadvogado.iam.dto.NotificacaoDtos.NotificacaoResponse;
+import com.projetoadvogado.iam.service.AlertasAgendadosService;
+import com.projetoadvogado.iam.service.AlertasAgendadosService.ResultadoAlertas;
 import com.projetoadvogado.iam.service.NotificacaoService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -19,9 +21,11 @@ import java.util.UUID;
 public class NotificacaoController {
 
     private final NotificacaoService notificacaoService;
+    private final AlertasAgendadosService alertasService;
 
-    public NotificacaoController(NotificacaoService notificacaoService) {
+    public NotificacaoController(NotificacaoService notificacaoService, AlertasAgendadosService alertasService) {
         this.notificacaoService = notificacaoService;
+        this.alertasService = alertasService;
     }
 
     @GetMapping
@@ -47,6 +51,12 @@ public class NotificacaoController {
     @Operation(summary = "Marcar todas as notificacoes nao lidas do usuario como lidas")
     public Map<String, Integer> marcarTodasComoLidas() {
         return Map.of("marcadasComoLidas", notificacaoService.marcarTodasComoLidas());
+    }
+
+    @PostMapping("/verificar-alertas")
+    @Operation(summary = "Disparar verificacao de prazos fatais e contas a pagar proximos do vencimento")
+    public ResultadoAlertas verificarAlertas(@RequestParam(required = false) Integer diasAntecedencia) {
+        return alertasService.verificarAlertasDoEscritorioAtual(diasAntecedencia);
     }
 
     @DeleteMapping("/{id}")

@@ -11,4 +11,6 @@ public interface NotificacaoRepository extends JpaRepository<Notificacao, UUID> 
     List<Notificacao> findAllByUsuarioIdAndExcluidoEmIsNullOrderByCriadoEmDesc(UUID usuarioId);
     List<Notificacao> findAllByUsuarioIdAndLidaFalseAndExcluidoEmIsNullOrderByCriadoEmDesc(UUID usuarioId);
     Optional<Notificacao> findByIdAndUsuarioIdAndExcluidoEmIsNull(UUID id, UUID usuarioId);
+    boolean existsByUsuarioIdAndEntidadeReferenciaAndEntidadeIdAndLidaFalseAndExcluidoEmIsNull(
+            UUID usuarioId, String entidadeReferencia, UUID entidadeId);
 }

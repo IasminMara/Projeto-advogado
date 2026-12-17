@@ -4,12 +4,16 @@ import com.projetoadvogado.processos.domain.Processo;
 import com.projetoadvogado.processos.domain.ProcessoPrazo;
 import com.projetoadvogado.processos.dto.ProcessoDtos.*;
 import com.projetoadvogado.processos.service.ProcessoService;
+import com.projetoadvogado.shared.storage.RespostaArquivoUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.UUID;
@@ -171,6 +175,26 @@ public class ProcessoController {
     @Operation(summary = "Registrar documento ou peca processual")
     public DocumentoResponse anexarDocumento(@PathVariable UUID id, @Valid @RequestBody DocumentoRequest request) {
         return service.anexarDocumento(id, request);
+    }
+
+    @PostMapping(value = "/{id}/documentos/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAuthority('PROCESSO:EDITAR')")
+    @Operation(summary = "Fazer upload real de PDF/imagem e anexar ao processo")
+    public DocumentoResponse uploadDocumento(
+            @PathVariable UUID id,
+            @RequestPart("arquivo") MultipartFile arquivo,
+            @RequestParam(defaultValue = "PECA_PROCESSUAL") String tipoPeca,
+            @RequestParam(required = false) UUID andamentoId
+    ) {
+        return service.uploadDocumento(id, arquivo, tipoPeca, andamentoId);
+    }
+
+    @GetMapping("/{id}/documentos/{documentoId}/download")
+    @PreAuthorize("hasAuthority('PROCESSO:LER')")
+    @Operation(summary = "Fazer download do arquivo anexado ao processo")
+    public ResponseEntity<byte[]> baixarDocumento(@PathVariable UUID id, @PathVariable UUID documentoId) {
+        return RespostaArquivoUtil.montarDownload(service.baixarDocumento(id, documentoId));
     }
 
     @DeleteMapping("/{id}/documentos/{documentoId}")

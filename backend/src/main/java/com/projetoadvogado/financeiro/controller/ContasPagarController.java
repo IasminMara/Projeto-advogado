@@ -5,12 +5,16 @@ import com.projetoadvogado.financeiro.dto.FinanceiroDtos.BaixaContaPagarRequest;
 import com.projetoadvogado.financeiro.dto.FinanceiroDtos.ContaPagarRequest;
 import com.projetoadvogado.financeiro.dto.FinanceiroDtos.ContaPagarResponse;
 import com.projetoadvogado.financeiro.service.ContasPagarService;
+import com.projetoadvogado.shared.storage.RespostaArquivoUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.UUID;
@@ -67,6 +71,20 @@ public class ContasPagarController {
     @Operation(summary = "Cancelar conta a pagar em aberto (PATCH/POST)")
     public ContaPagarResponse cancelar(@PathVariable UUID id) {
         return service.cancelar(id);
+    }
+
+    @PostMapping(value = "/{id}/comprovante/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAuthority('CONTAS_PAGAR:LANCAR')")
+    @Operation(summary = "Fazer upload real de boleto ou comprovante de pagamento")
+    public ContaPagarResponse uploadComprovante(@PathVariable UUID id, @RequestPart("arquivo") MultipartFile arquivo) {
+        return service.uploadComprovante(id, arquivo);
+    }
+
+    @GetMapping("/{id}/comprovante/download")
+    @PreAuthorize("hasAuthority('CONTAS_PAGAR:LER')")
+    @Operation(summary = "Fazer download do comprovante anexado a conta a pagar")
+    public ResponseEntity<byte[]> baixarComprovante(@PathVariable UUID id) {
+        return RespostaArquivoUtil.montarDownload(service.baixarComprovante(id));
     }
 
     @DeleteMapping("/{id}")

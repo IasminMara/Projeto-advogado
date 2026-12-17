@@ -6,12 +6,16 @@ import com.projetoadvogado.contratos.dto.ContratoDtos.ContratoResponse;
 import com.projetoadvogado.contratos.dto.ContratoDtos.GerarParcelasRequest;
 import com.projetoadvogado.contratos.dto.ContratoDtos.ParcelaResponse;
 import com.projetoadvogado.contratos.service.ContratoService;
+import com.projetoadvogado.shared.storage.RespostaArquivoUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.UUID;
@@ -79,6 +83,20 @@ public class ContratoController {
     @Operation(summary = "Alterar apenas o status do contrato (PATCH)")
     public ContratoResponse alterarStatus(@PathVariable UUID id, @RequestParam Contrato.Status status) {
         return contratoService.alterarStatus(id, status);
+    }
+
+    @PostMapping(value = "/{id}/documento/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAuthority('CONTRATO:GERENCIAR')")
+    @Operation(summary = "Fazer upload real do PDF assinado do contrato")
+    public ContratoResponse uploadDocumento(@PathVariable UUID id, @RequestPart("arquivo") MultipartFile arquivo) {
+        return contratoService.uploadDocumento(id, arquivo);
+    }
+
+    @GetMapping("/{id}/documento/download")
+    @PreAuthorize("hasAuthority('CONTRATO:LER')")
+    @Operation(summary = "Fazer download do documento anexado ao contrato")
+    public ResponseEntity<byte[]> baixarDocumento(@PathVariable UUID id) {
+        return RespostaArquivoUtil.montarDownload(contratoService.baixarDocumento(id));
     }
 
     @DeleteMapping("/{id}")

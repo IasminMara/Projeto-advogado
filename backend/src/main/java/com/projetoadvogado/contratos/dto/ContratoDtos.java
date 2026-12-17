@@ -88,6 +88,7 @@ public final class ContratoDtos {
             LocalDate dataFim,
             Boolean renovacaoAutomatica,
             Contrato.Status status,
+            String chaveDocumento,
             String observacoes,
             List<ParcelaResponse> parcelas
     ) {
