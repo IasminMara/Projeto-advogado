@@ -7,11 +7,13 @@ void main() {
 }
 
 class ProjetoAdvogadoApp extends StatelessWidget {
-  const ProjetoAdvogadoApp({super.key});
+  const ProjetoAdvogadoApp({super.key, this.api});
+
+  final ProjetoAdvogadoApiClient? api;
 
   @override
   Widget build(BuildContext context) {
-    final api = ProjetoAdvogadoApiClient();
+    final client = api ?? ProjetoAdvogadoApiClient();
     return MaterialApp(
       title: 'Projeto Advogado',
       debugShowCheckedModeBanner: false,
@@ -19,7 +21,7 @@ class ProjetoAdvogadoApp extends StatelessWidget {
         colorSchemeSeed: const Color(0xFF1B365D),
         useMaterial3: true,
       ),
-      home: AuthScreen(api: api),
+      home: AuthScreen(api: client),
     );
   }
 }
