@@ -4,6 +4,7 @@ import com.projetoadvogado.shared.exception.BusinessException;
 import com.projetoadvogado.shared.exception.ResourceNotFoundException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -17,6 +18,7 @@ import java.util.UUID;
  * Implementacao em disco local (padrao para desenvolvimento e testes automatizados no CI).
  */
 @Service
+@Primary
 @ConditionalOnProperty(name = "app.storage.tipo", havingValue = "local", matchIfMissing = true)
 public class ArmazenamentoLocal implements ArmazenamentoArquivos {
 
