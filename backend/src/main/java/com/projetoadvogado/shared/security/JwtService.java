@@ -27,12 +27,13 @@ public class JwtService {
             UUID escritorioId,
             String nome,
             String email,
+            UUID clienteId,
             Collection<String> permissions
     ) {
         Instant now = Instant.now();
         Instant expiresAt = now.plusSeconds(properties.accessTokenExpirationSeconds());
 
-        JwtClaimsSet claims = JwtClaimsSet.builder()
+        JwtClaimsSet.Builder builder = JwtClaimsSet.builder()
                 .issuer(properties.issuer())
                 .issuedAt(now)
                 .expiresAt(expiresAt)
@@ -40,11 +41,15 @@ public class JwtService {
                 .claim("tenant_id", escritorioId.toString())
                 .claim("nome", nome)
                 .claim("email", email)
-                .claim("permissions", permissions.stream().sorted().toList())
-                .build();
+                .claim("tipo_acesso", clienteId != null ? "CLIENTE" : "EQUIPE")
+                .claim("permissions", permissions.stream().sorted().toList());
+
+        if (clienteId != null) {
+            builder.claim("cliente_id", clienteId.toString());
+        }
 
         JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
-        return jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
+        return jwtEncoder.encode(JwtEncoderParameters.from(header, builder.build())).getTokenValue();
     }
 
     public long getAccessTokenExpirationSeconds() {

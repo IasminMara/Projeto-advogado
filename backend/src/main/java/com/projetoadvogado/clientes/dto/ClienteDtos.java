@@ -87,4 +87,23 @@ public final class ClienteDtos {
             boolean principal
     ) {
     }
+
+    public record LiberarAcessoPortalRequest(
+            @Email(message = "E-mail invalido") @Size(max = 180)
+            String email,
+
+            @NotBlank(message = "Senha inicial e obrigatoria")
+            @Size(min = 6, max = 100, message = "Senha deve ter entre 6 e 100 caracteres")
+            String senhaInicial
+    ) {
+    }
+
+    public record AcessoPortalResponse(
+            UUID usuarioId,
+            UUID clienteId,
+            String nome,
+            String email,
+            boolean ativo
+    ) {
+    }
 }

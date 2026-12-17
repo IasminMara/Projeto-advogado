@@ -21,6 +21,9 @@ public interface UsuarioRepository extends JpaRepository<Usuario, UUID> {
     @EntityGraph(attributePaths = {"vinculosGrupos.grupo", "vinculosGrupos.grupo.vinculosPermissoes.permissao"})
     Optional<Usuario> findByEmailIgnoreCaseAndExcluidoEmIsNull(String email);
 
+    @EntityGraph(attributePaths = {"vinculosGrupos.grupo", "vinculosGrupos.grupo.vinculosPermissoes.permissao"})
+    Optional<Usuario> findByClienteIdAndExcluidoEmIsNull(UUID clienteId);
+
     boolean existsByEmailIgnoreCaseAndExcluidoEmIsNull(String email);
 
     /**

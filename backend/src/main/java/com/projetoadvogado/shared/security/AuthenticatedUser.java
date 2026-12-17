@@ -1,10 +1,12 @@
 package com.projetoadvogado.shared.security;
 
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public final class AuthenticatedUser {
@@ -22,6 +24,23 @@ public final class AuthenticatedUser {
 
     public static String currentEmail() {
         return requireJwt().getClaimAsString("email");
+    }
+
+    public static String currentTipoAcesso() {
+        String tipo = requireJwt().getClaimAsString("tipo_acesso");
+        return tipo != null ? tipo : "EQUIPE";
+    }
+
+    public static Optional<UUID> currentClienteId() {
+        String clienteId = requireJwt().getClaimAsString("cliente_id");
+        return (clienteId != null && !clienteId.isBlank())
+                ? Optional.of(UUID.fromString(clienteId))
+                : Optional.empty();
+    }
+
+    public static UUID requireClienteId() {
+        return currentClienteId()
+                .orElseThrow(() -> new AccessDeniedException("Acesso exclusivo para usuarios do Portal do Cliente."));
     }
 
     public static List<String> currentPermissions() {

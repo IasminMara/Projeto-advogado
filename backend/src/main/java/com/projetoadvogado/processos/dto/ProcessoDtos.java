@@ -93,7 +93,8 @@ public final class ProcessoDtos {
             @NotBlank @Size(max = 60) String tipoPeca,
             @NotBlank @Size(max = 500) String chaveArquivo,
             @Size(max = 120) String tipoConteudo,
-            Long tamanhoEmBytes
+            Long tamanhoEmBytes,
+            Boolean visivelCliente
     ) {
     }
 
@@ -106,6 +107,7 @@ public final class ProcessoDtos {
             String chaveArquivo,
             String tipoConteudo,
             Long tamanhoEmBytes,
+            boolean visivelCliente,
             Instant criadoEm
     ) {
     }
