@@ -864,18 +864,52 @@ erDiagram
 
 ---
 
-## Mapa de Evolucao (Do Banco Atual `V1..V6` para o MER v2 — 100% Portugues)
+## 5. Visao do Portal do Cliente vs Visao da Equipe do Escritorio (`V9` — Anti-IDOR)
 
-| O que muda na Etapa 7 (`#11`) e Etapa 8 (`#12`) | Como esta hoje no MySQL (`V1..V6`) | Como fica no MER v2 (100% Portugues) |
+> **Principio arquitetural (Fonte Unica de Verdade):** O Portal do Cliente **nao duplica tabelas** — ele usa as mesmas 35 tabelas do banco, isolando o acesso em **2 niveis**:
+> 1. **Nivel 1 (`escritorio_id`):** isola Escritorio A de Escritorio B (`@TenantId`).
+> 2. **Nivel 2 (`usuarios.cliente_id` + JWT `cliente_id`):** quando `usuarios.cliente_id IS NOT NULL`, o usuario pertence ao grupo **`Cliente Portal`** (`PORTAL_CLIENTE:LER`) e enxerga **somente** os registros ligados ao seu proprio `cliente_id` (e apenas documentos com `visivel_cliente = TRUE`).
+
+```mermaid
+erDiagram
+    ESCRITORIOS ||--o{ CLIENTES : "atende"
+    CLIENTES ||--o| USUARIOS : "acessa_portal (cliente_id)"
+    USUARIOS ||--o{ USUARIO_GRUPOS : "possui_perfil"
+    GRUPOS ||--o{ USUARIO_GRUPOS : "Cliente Portal"
+    CLIENTES ||--o{ PROCESSOS : "acompanha"
+    PROCESSOS ||--o{ PROCESSO_ANDAMENTOS : "consulta_historico"
+    PROCESSOS ||--o{ PROCESSO_PRAZOS : "consulta_agenda"
+    PROCESSOS ||--o{ PROCESSO_DOCUMENTOS : "baixa_se_visivel_cliente"
+    CLIENTES ||--o{ CONTRATOS : "consulta_honorarios"
+    CONTRATOS ||--o{ CONTRATO_PARCELAS : "acompanha_pagamentos"
+```
+
+### Comparativo: O que cada perfil enxerga no mesmo banco
+
+| Area / Tabelas | Equipe do Escritorio (`usuarios.cliente_id IS NULL`) | Portal do Cliente (`usuarios.cliente_id IS NOT NULL`) |
 | :--- | :--- | :--- |
-| Superclasses Java | `BaseTenantEntity` / `BaseImmutableTenantEntity` | `EntidadeBaseAuditoria` / `EntidadeBaseEscritorio` |
-| Tabela de auditoria | `audit_logs` | `registros_auditoria` |
-| Tabela de excecoes de permissao | `usuario_permissoes_override` (`ALLOW`/`DENY`) | `usuario_permissoes_excecao` (`PERMITIR`/`NEGAR`) |
-| Senha e 2FA em `usuarios` | `senha_hash`, `mfa_ativo` | `senha_criptografada`, `autenticacao_dois_fatores` |
-| Colunas de data em todas as tabelas | `created_at`, `updated_at`, `deleted_at` | `criado_em`, `atualizado_em`, `excluido_em` |
-| ID de quem criou, alterou e apagou | *(inexistente)* | `criado_por_id`, `atualizado_por_id`, `excluido_por_id` em **todas as 35 tabelas** |
-| IP de quem criou, alterou e apagou | *(so em `audit_logs`)* | `ip_criacao`, `ip_atualizacao`, `ip_exclusao` em **todas as 35 tabelas** |
-| Chaves de arquivo | `storage_key`, `documento_storage_key` | `chave_arquivo`, `chave_documento` |
-| Plano inicial em `escritorios` | `STARTER` | `INICIAL` |
-| Novas tabelas (`Etapa 8 / #12`) | *(inexistentes)* | `sessoes_acesso`, `notificacoes`, `cliente_contatos`, `processo_documentos`, `processo_responsaveis`, `tarefas` |
-| Novas colunas (`Etapa 8 / #12`) | *(inexistentes)* | `contratos.fornecedor_id`, `clientes.rg_ie`, `clientes.observacoes`, `processo_partes.advogado_nome/oab`, `contas_a_pagar/receber.forma_pagamento` e `chave_comprovante` |
+| **Rotas da API** | `/api/v1/clientes`, `/processos`, `/contratos`, `/financeiro`, `/rh`, `/tarefas`, `/notificacoes` | **Somente** `/api/v1/portal-cliente/**` e `/api/v1/auth/**` (demais retornam `403`) |
+| **Clientes e Contatos** | Todos os clientes do escritorio + liberar/revogar acesso ao Portal | Apenas o proprio perfil (`cliente_id` no JWT) |
+| **Processos, Andamentos e Prazos** | Todos os processos do escritorio (incluindo risco de perda e notas internas) | Apenas processos onde `processos.cliente_id = JWT.cliente_id` (sem dados estrategicos internos) |
+| **Documentos (`processo_documentos`)** | Todos os arquivos (marca `visivel_cliente = true/false`) | Apenas documentos do proprio processo com **`visivel_cliente = true`** |
+| **Contratos e Parcelas** | Contratos de clientes, fornecedores e equipe | Apenas contratos/parcelas onde `contratos.cliente_id = JWT.cliente_id` |
+| **Financeiro Interno (`contas_a_pagar`, Fluxo de Caixa) e RH** | Acesso conforme grupo RBAC | **Bloqueado (`403`)** e excluido de alertas internos |
+
+---
+
+## Mapa de Evolucao (Do Banco `V1..V6` ate `V9` — 100% Portugues)
+
+| Etapa / Migration | Situacao Anterior | Como ficou no Banco Atual (`V9`) |
+| :--- | :--- | :--- |
+| Superclasses Java (`V7 / #11`) | `BaseTenantEntity` / `BaseImmutableTenantEntity` | `EntidadeBaseAuditoria` / `EntidadeBaseEscritorio` |
+| Tabela de auditoria (`V7 / #11`) | `audit_logs` | `registros_auditoria` |
+| Excecoes de permissao (`V7 / #11`) | `usuario_permissoes_override` (`ALLOW`/`DENY`) | `usuario_permissoes_excecao` (`PERMITIR`/`NEGAR`) |
+| Senha e 2FA em `usuarios` (`V7 / #11`) | `senha_hash`, `mfa_ativo` | `senha_criptografada`, `autenticacao_dois_fatores` |
+| Colunas de data em todas as tabelas (`V7 / #11`) | `created_at`, `updated_at`, `deleted_at` | `criado_em`, `atualizado_em`, `excluido_em` |
+| ID de quem criou, alterou e apagou (`V7 / #11`) | *(inexistente)* | `criado_por_id`, `atualizado_por_id`, `excluido_por_id` em **todas as 35 tabelas** |
+| IP de quem criou, alterou e apagou (`V7 / #11`) | *(so em `audit_logs`)* | `ip_criacao`, `ip_atualizacao`, `ip_exclusao` em **todas as 35 tabelas** |
+| Chaves de arquivo (`V7 / #11`) | `storage_key`, `documento_storage_key` | `chave_arquivo`, `chave_documento` |
+| Plano inicial em `escritorios` (`V7 / #11`) | `STARTER` | `INICIAL` |
+| Novas tabelas (`V8 / #12`) | *(inexistentes)* | `sessoes_acesso`, `notificacoes`, `cliente_contatos`, `processo_documentos`, `processo_responsaveis`, `tarefas` |
+| Novas colunas (`V8 / #12`) | *(inexistentes)* | `contratos.fornecedor_id`, `clientes.rg_ie`, `clientes.observacoes`, `processo_partes.advogado_nome/oab`, `contas_a_pagar/receber.forma_pagamento` e `chave_comprovante` |
+| **Portal do Cliente (`V9 / #23-#25`)** | *(somente usuarios da equipe)* | **`usuarios.cliente_id` (FK -> `clientes`), `processo_documentos.visivel_cliente`, permissao `PORTAL_CLIENTE:LER` e grupo `Cliente Portal`** |
