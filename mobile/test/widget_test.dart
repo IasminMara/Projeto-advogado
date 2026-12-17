@@ -290,5 +290,11 @@ void main() {
     await tester.tap(find.text('Honorarios Alice'));
     await tester.pumpAndSettle();
     expect(find.text('Parcela 1 — R\$ 2.000,00'), findsOneWidget);
+
+    // Abre dialogo Excluir minha conta (requisito Google Play / App Store)
+    await tester.tap(find.byTooltip('Excluir minha conta'));
+    await tester.pumpAndSettle();
+    expect(find.text('Excluir minha conta'), findsOneWidget);
+    expect(find.textContaining('LGPD Art. 16'), findsOneWidget);
   });
 }

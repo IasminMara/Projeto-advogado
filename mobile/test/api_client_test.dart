@@ -154,4 +154,32 @@ void main() {
     await api.revogarAcessoPortalCliente('c1');
     expect(revogado, isTrue);
   });
+
+  test('excluirMinhaConta envia senha ao backend e limpa sessao local', () async {
+    bool chamouExcluir = false;
+    final mockHttp = MockClient((req) async {
+      if (req.url.path == '/api/v1/auth/minha-conta/excluir' && req.method == 'POST') {
+        final body = jsonDecode(req.body) as Map<String, dynamic>;
+        expect(body['senhaAtual'], 'minhaSenha123');
+        expect(body['motivo'], 'Encerrando conta');
+        chamouExcluir = true;
+        return http.Response('', 204);
+      }
+      return http.Response('Not Found', 404);
+    });
+
+    final storage = MemoriaSessaoStorage();
+    await storage.salvar(accessToken: 'jwt-1', refreshToken: 'ref-1', session: const {'nome': 'Alice'});
+    final api = ProjetoAdvogadoApiClient(
+      baseUrl: 'http://localhost:8080',
+      httpClient: mockHttp,
+      storage: storage,
+    );
+    api.setToken('jwt-1');
+
+    await api.excluirMinhaConta(senhaAtual: 'minhaSenha123', motivo: 'Encerrando conta');
+    expect(chamouExcluir, isTrue);
+    expect(api.isAuthenticated, isFalse);
+    expect(await storage.lerRefreshToken(), isNull);
+  });
 }

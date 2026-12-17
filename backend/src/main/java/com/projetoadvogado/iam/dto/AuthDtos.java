@@ -72,6 +72,15 @@ public final class AuthDtos {
     ) {
     }
 
+    public record ExcluirMinhaContaRequest(
+            @NotBlank(message = "Senha atual e obrigatoria para confirmar a exclusao da conta")
+            String senhaAtual,
+
+            @Size(max = 500)
+            String motivo
+    ) {
+    }
+
     public record AuthResponse(
             String accessToken,
             String refreshToken,

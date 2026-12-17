@@ -1,15 +1,18 @@
 package com.projetoadvogado.iam.controller;
 
 import com.projetoadvogado.iam.dto.AuthDtos.AuthResponse;
+import com.projetoadvogado.iam.dto.AuthDtos.ExcluirMinhaContaRequest;
 import com.projetoadvogado.iam.dto.AuthDtos.LoginRequest;
 import com.projetoadvogado.iam.dto.AuthDtos.MeResponse;
 import com.projetoadvogado.iam.dto.AuthDtos.RefreshTokenRequest;
 import com.projetoadvogado.iam.dto.AuthDtos.RegisterEscritorioRequest;
 import com.projetoadvogado.iam.service.AuthService;
+import com.projetoadvogado.iam.service.MinhaContaService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -18,9 +21,11 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
 
     private final AuthService authService;
+    private final MinhaContaService minhaContaService;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, MinhaContaService minhaContaService) {
         this.authService = authService;
+        this.minhaContaService = minhaContaService;
     }
 
     @PostMapping("/register")
@@ -53,5 +58,13 @@ public class AuthController {
     @Operation(summary = "Consultar dados do usuario autenticado, escritorio e permissoes")
     public MeResponse me() {
         return authService.me();
+    }
+
+    @PostMapping("/minha-conta/excluir")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Solicitar autoexclusao segura da propria conta (LGPD / Google Play / App Store)")
+    public void excluirMinhaConta(@Valid @RequestBody ExcluirMinhaContaRequest request) {
+        minhaContaService.excluirMinhaConta(request);
     }
 }

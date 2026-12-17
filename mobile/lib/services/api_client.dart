@@ -128,6 +128,26 @@ class ProjetoAdvogadoApiClient {
     await _storage.limpar();
   }
 
+  /// Autoexclusao segura da propria conta (LGPD / Google Play / App Store).
+  Future<void> excluirMinhaConta({
+    required String senhaAtual,
+    String? motivo,
+  }) async {
+    await _executarComRefresh(
+      () => _http.post(
+        Uri.parse('$baseUrl/api/v1/auth/minha-conta/excluir'),
+        headers: _headers,
+        body: jsonEncode({
+          'senhaAtual': senhaAtual,
+          if (motivo != null && motivo.isNotEmpty) 'motivo': motivo,
+        }),
+      ),
+    );
+    _token = null;
+    _refreshToken = null;
+    await _storage.limpar();
+  }
+
   Future<void> _persistirSessao(Map<String, dynamic> data) async {
     _token = data['accessToken'] as String?;
     _refreshToken = data['refreshToken'] as String? ?? _refreshToken;

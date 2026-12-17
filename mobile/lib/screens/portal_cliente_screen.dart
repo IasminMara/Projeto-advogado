@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../services/api_client.dart';
 import '../utils/formatadores_br.dart';
 import 'auth_screen.dart';
+import 'minha_conta_dialog.dart';
 
 /// Tela exclusiva exibida automaticamente quando o login e de um Cliente (tipoAcesso == 'CLIENTE').
 /// Mostra apenas os proprios processos, andamentos, prazos, documentos compartilhados e contratos/parcelas.
@@ -229,6 +230,15 @@ class _PortalClienteScreenState extends State<PortalClienteScreen> {
             tooltip: 'Atualizar',
             icon: const Icon(Icons.refresh),
             onPressed: _carregarDados,
+          ),
+          IconButton(
+            tooltip: 'Excluir minha conta',
+            icon: const Icon(Icons.no_accounts_outlined),
+            onPressed: () => abrirDialogoExcluirMinhaConta(
+              context: context,
+              api: widget.api,
+              isClientePortal: true,
+            ),
           ),
           IconButton(
             tooltip: 'Sair',

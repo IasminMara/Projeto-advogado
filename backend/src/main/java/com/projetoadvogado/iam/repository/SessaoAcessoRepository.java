@@ -5,12 +5,15 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 public interface SessaoAcessoRepository extends JpaRepository<SessaoAcesso, UUID> {
 
     Optional<SessaoAcesso> findByCodigoRenovacaoCriptografadoAndExcluidoEmIsNull(String hash);
+
+    List<SessaoAcesso> findAllByUsuarioIdAndRevogadaFalseAndExcluidoEmIsNull(UUID usuarioId);
 
     @Query(value = """
             SELECT s.escritorio_id
