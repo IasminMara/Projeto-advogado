@@ -182,4 +182,43 @@ void main() {
     expect(api.isAuthenticated, isFalse);
     expect(await storage.lerRefreshToken(), isNull);
   });
+
+  test('consulta dashboard gerencial e baixa relatorios em PDF', () async {
+    final mockHttp = MockClient((req) async {
+      switch (req.url.path) {
+        case '/api/v1/relatorios/dashboard':
+          return http.Response(
+            jsonEncode({
+              'totalClientesAtivos': 5,
+              'totalProcessosAtivos': 8,
+              'saldoContasBancarias': 15000.0,
+              'processosPorArea': {'CIVEL': 5, 'TRABALHISTA': 3},
+              'evolucaoMensal': [
+                {'mes': '12/2026', 'entradas': 8000.0, 'saidas': 3000.0},
+              ],
+            }),
+            200,
+          );
+        case '/api/v1/relatorios/processos/p1/pdf':
+        case '/api/v1/relatorios/financeiro/fluxo-caixa/pdf':
+        case '/api/v1/portal-cliente/meus-processos/p1/pdf':
+          return http.Response.bytes(utf8.encode('%PDF-1.7 ok'), 200);
+        default:
+          return http.Response('Not Found', 404);
+      }
+    });
+
+    final api = ProjetoAdvogadoApiClient(
+      baseUrl: 'http://localhost:8080',
+      httpClient: mockHttp,
+      storage: MemoriaSessaoStorage(),
+    );
+    api.setToken('jwt');
+
+    final dash = await api.obterDashboardGerencial();
+    expect(dash['totalClientesAtivos'], 5);
+    expect(utf8.decode(await api.baixarFichaProcessoPdf('p1')), '%PDF-1.7 ok');
+    expect(utf8.decode(await api.baixarFluxoCaixaPdf(dataInicio: '2026-12-01', dataFim: '2026-12-31')), '%PDF-1.7 ok');
+    expect(utf8.decode(await api.baixarMeuProcessoPdfPortal('p1')), '%PDF-1.7 ok');
+  });
 }

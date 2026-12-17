@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:projetoadvogado_mobile/main.dart';
+import 'package:projetoadvogado_mobile/screens/dashboard_screen.dart';
 import 'package:projetoadvogado_mobile/screens/home_screen.dart';
 import 'package:projetoadvogado_mobile/services/api_client.dart';
 import 'package:projetoadvogado_mobile/services/sessao_storage.dart';
@@ -296,5 +297,53 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Excluir minha conta'), findsOneWidget);
     expect(find.textContaining('LGPD Art. 16'), findsOneWidget);
+  });
+
+  testWidgets('DashboardScreen renderiza KPIs, grafico de 6 meses, distribuicao por area e exportacao PDF',
+      (tester) async {
+    final mockHttp = MockClient((req) async {
+      if (req.url.path == '/api/v1/relatorios/dashboard') {
+        return http.Response(
+          jsonEncode({
+            'totalClientesAtivos': 12,
+            'totalProcessosAtivos': 7,
+            'totalPrazosPendentes': 3,
+            'saldoContasBancarias': 25400.0,
+            'totalContasReceberAbertas': 6000.0,
+            'totalContasPagarAbertas': 1800.0,
+            'processosPorArea': {'CIVEL': 4, 'TRABALHISTA': 3},
+            'evolucaoMensal': [
+              {'mes': '11/2026', 'entradas': 9000.0, 'saidas': 4200.0},
+              {'mes': '12/2026', 'entradas': 12000.0, 'saidas': 3100.0},
+            ],
+          }),
+          200,
+        );
+      }
+      if (req.url.path == '/api/v1/relatorios/financeiro/fluxo-caixa/pdf') {
+        return http.Response.bytes(utf8.encode('%PDF-1.7 fluxo'), 200);
+      }
+      return http.Response('{}', 200);
+    });
+
+    final api = ProjetoAdvogadoApiClient(
+      baseUrl: 'http://localhost:8080',
+      httpClient: mockHttp,
+      storage: MemoriaSessaoStorage(),
+    );
+    api.setToken('jwt');
+
+    await tester.pumpWidget(MaterialApp(home: DashboardScreen(api: api)));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Dashboard Gerencial'), findsOneWidget);
+    expect(find.text('R\$ 25.400,00'), findsOneWidget);
+    expect(find.text('Evolucao Financeira (Ultimos 6 Meses)'), findsOneWidget);
+    expect(find.text('CIVEL'), findsOneWidget);
+    expect(find.text('4 (57%)'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Exportar Fluxo de Caixa (PDF)'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('PDF de Fluxo de Caixa gerado com sucesso'), findsOneWidget);
   });
 }

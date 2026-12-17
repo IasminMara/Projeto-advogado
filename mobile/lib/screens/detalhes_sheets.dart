@@ -684,6 +684,22 @@ Future<bool> abrirDetalheProcesso({
                 const SizedBox(height: 12),
                 Text('Equipe (${equipe.length}) • Documentos (${documentos.length})',
                     style: Theme.of(ctx).textTheme.bodySmall),
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    try {
+                      final bytes = await api.baixarFichaProcessoPdf(processo['id'] as String);
+                      if (!ctx.mounted) return;
+                      ScaffoldMessenger.of(ctx).showSnackBar(
+                        SnackBar(content: Text('Ficha do processo em PDF gerada (${bytes.length} bytes).')),
+                      );
+                    } catch (e) {
+                      onError(e);
+                    }
+                  },
+                  icon: const Icon(Icons.picture_as_pdf_outlined),
+                  label: const Text('Exportar Ficha Completa (PDF)'),
+                ),
                 const SizedBox(height: 16),
                 Row(
                   children: [
