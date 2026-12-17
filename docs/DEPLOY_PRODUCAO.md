@@ -96,16 +96,21 @@ No **cPanel da HostGator -> Zone Editor**, configure:
 
 ## 4. Publicar o Flutter Web na HostGator (`app.seudominio.com.br`)
 
-1. No seu computador, gere o build de producao apontando para sua API HTTPS com `--dart-define`:
-   ```powershell
-   cd "C:\Users\Gamer\Documents\GitHub\Projeto advogado\mobile"
-   C:\src\flutter\bin\flutter.bat build web --release --dart-define=API_BASE_URL=https://api.seudominio.com.br
-   ```
-2. Abra o **cPanel da HostGator -> Dominios -> Criar novo subdominio** `app.seudominio.com.br` (pasta sugerida: `public_html/app`).
-3. No **Gerenciador de Arquivos** do cPanel, envie:
-   * Todo o conteudo da pasta `mobile/build/web/` (o `index.html`, `main.dart.js`, `assets/`, `canvaskit/`, etc.).
-   * O arquivo [deploy/hostgator/.htaccess](../deploy/hostgator/.htaccess) para a mesma pasta (forca HTTPS, ativa Gzip e evita erro 404 em rotas SPA).
+### Jeito mais rapido (1 unico comando no Windows — gera o `.zip` pronto!)
+Execute no PowerShell o script [deploy/scripts/preparar-release-hostgator.ps1](../deploy/scripts/preparar-release-hostgator.ps1):
+```powershell
+cd "C:\Users\Gamer\Documents\GitHub\Projeto advogado"
+powershell -ExecutionPolicy Bypass -File .\deploy\scripts\preparar-release-hostgator.ps1 -ApiUrl "https://api.seudominio.com.br"
+```
+Ele compila o Flutter Web (`--release`), inclui automaticamente o `.htaccess` (HTTPS + SPA fallback + Gzip) e cria **`deploy/out/hostgator-app-web.zip`**.
+
+Depois, no **cPanel da HostGator -> Dominios -> Subdominio** `app.seudominio.com.br` (pasta `public_html/app`):
+1. Abra o **Gerenciador de Arquivos** -> entre em `public_html/app`.
+2. Clique em **Carregar (Upload)** e envie **`hostgator-app-web.zip`**.
+3. Clique com o botao direito no `.zip` -> **Extrair (Extract)** e depois apague o `.zip`.
 4. Acesse `https://app.seudominio.com.br` e faca login!
+
+*(Se preferir fazer manualmente sem script, rode `flutter build web --release --dart-define=API_BASE_URL=https://api.seudominio.com.br` dentro de `mobile/` e copie o conteudo de `mobile/build/web/` + [deploy/hostgator/.htaccess](../deploy/hostgator/.htaccess) para `public_html/app`.)*
 
 ---
 
@@ -142,5 +147,6 @@ flutter build ipa --release --dart-define=API_BASE_URL=https://api.seudominio.co
 - [ ] HTTPS obrigatorio em `seudominio.com.br`, `app.seudominio.com.br` e `api.seudominio.com.br`.
 - [ ] `CORS_ALLOWED_ORIGINS` restrito apenas aos seus dominios reais (sem `*`).
 - [ ] Portas do MySQL (`3306`) e MinIO (`9000`) fechadas para a internet (apenas rede interna Docker).
-- [ ] Rotina diaria de backup do MySQL (`mysqldump`) e dos documentos do bucket S3/MinIO.
-- [ ] Conferir na tabela `auditoria_eventos` se o `ip_origem` esta gravando o IP real do cliente (garantido por `server.forward-headers-strategy: framework` + headers `X-Forwarded-For` no proxy reverso).
+- [ ] Rotina diaria de backup do MySQL agendada com [deploy/scripts/backup-mysql.sh](../deploy/scripts/backup-mysql.sh) (retencao de 14 dias em `.sql.gz`) e backup do bucket S3/MinIO.
+- [ ] Conferir na tabela `registros_auditoria` se o `ip_origem` esta gravando o IP real do cliente (garantido por `server.forward-headers-strategy: framework` + headers `X-Forwarded-For` no proxy reverso).
+- [ ] **Requisitos Google Play Store & Apple App Store atendidos:** botao de **Autoexclusao de Conta** (`POST /api/v1/auth/minha-conta/excluir`) e **Portabilidade de Dados LGPD** (`GET /api/v1/auth/minha-conta/exportar`) ativos dentro do App Flutter (Equipe e Portal do Cliente).

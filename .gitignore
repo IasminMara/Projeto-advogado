@@ -1,3 +1,7 @@
+# Artefatos locais de deploy (ZIPs prontos para upload)
+deploy/out/
+deploy/Caddyfile
+
 # Variaveis de ambiente e segredos locais
 .env
 .env.*
