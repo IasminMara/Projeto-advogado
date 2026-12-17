@@ -1,0 +1,11 @@
+# Copie para deploy/Caddyfile e substitua "api.seudominio.com.br" pelo seu subdominio real.
+# O Caddy gera e renova automaticamente o certificado HTTPS (Let's Encrypt) gratuito!
+
+api.seudominio.com.br {
+    encode gzip zstd
+    reverse_proxy api:8080 {
+        header_up X-Real-IP {remote_host}
+        header_up X-Forwarded-For {remote_host}
+        header_up X-Forwarded-Proto {scheme}
+    }
+}

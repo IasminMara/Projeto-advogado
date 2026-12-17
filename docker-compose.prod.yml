@@ -1,0 +1,104 @@
+# ==============================================================================
+# Stack de Producao — Projeto Advogado (API Spring Boot + MySQL 8.4 + MinIO S3 + Caddy HTTPS)
+# Uso:
+#   1) cp .env.prod.example .env.prod   (e preencha com senhas fortes reais!)
+#   2) cp deploy/Caddyfile.example deploy/Caddyfile  (troque api.seudominio.com.br)
+#   3) docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+# ==============================================================================
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: projetoadvogado-mysql-prod
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_NAME}
+      MYSQL_USER: ${DB_USER}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      TZ: UTC
+    volumes:
+      - projetoadvogado_mysql_prod:/var/lib/mysql
+    networks:
+      - interno
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u$$MYSQL_USER -p$$MYSQL_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+
+  minio:
+    image: minio/minio:latest
+    container_name: projetoadvogado-minio-prod
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY}
+    volumes:
+      - projetoadvogado_minio_prod:/data
+    networks:
+      - interno
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: projetoadvogado-api-prod
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      minio:
+        condition: service_started
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SERVER_PORT: 8080
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_USE_SSL: "false"
+      DB_ALLOW_PUBLIC_KEY_RETRIEVAL: "true"
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_ISSUER: ${JWT_ISSUER:-projetoadvogado-api}
+      JWT_ACCESS_EXPIRATION: ${JWT_ACCESS_EXPIRATION:-3600}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS}
+      APP_STORAGE_TIPO: s3
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_BUCKET: ${MINIO_BUCKET:-projetoadvogado-docs}
+      MINIO_REGION: ${MINIO_REGION:-us-east-1}
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY}
+      APP_ALERTAS_DIAS: ${APP_ALERTAS_DIAS:-3}
+      APP_ALERTAS_CRON: ${APP_ALERTAS_CRON:-0 0 8 * * *}
+      SWAGGER_ENABLED: ${SWAGGER_ENABLED:-false}
+    networks:
+      - interno
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: projetoadvogado-caddy-prod
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - projetoadvogado_caddy_data:/data
+      - projetoadvogado_caddy_config:/config
+    networks:
+      - interno
+
+networks:
+  interno:
+    driver: bridge
+
+volumes:
+  projetoadvogado_mysql_prod:
+  projetoadvogado_minio_prod:
+  projetoadvogado_caddy_data:
+  projetoadvogado_caddy_config:

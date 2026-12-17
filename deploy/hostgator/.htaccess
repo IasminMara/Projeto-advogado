@@ -1,0 +1,37 @@
+# ==============================================================================
+# .htaccess para publicar o Flutter Web (app.seudominio.com.br) na HostGator (Apache/cPanel)
+# Copie este arquivo para a pasta raiz do subdominio app.seudominio.com.br
+# junto com o conteudo gerado em mobile/build/web/
+# ==============================================================================
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # 1. Forcar HTTPS obrigatorio
+    RewriteCond %{HTTPS} !=on
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+    # 2. SPA Fallback: rotas do Flutter Web redirecionam para index.html
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^ index.html [L]
+</IfModule>
+
+# 3. Cabecalhos de seguranca basicos
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
+# 4. Compressao Gzip para carregamento rapido
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/plain text/css application/javascript application/json application/wasm
+</IfModule>
+
+# 5. Evita cache velho no index.html e no service worker do Flutter
+<FilesMatch "^(index\.html|flutter_service_worker\.js|version\.json)$">
+    <IfModule mod_headers.c>
+        Header set Cache-Control "no-cache, no-store, must-revalidate"
+    </IfModule>
+</FilesMatch>

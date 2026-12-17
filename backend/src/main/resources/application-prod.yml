@@ -1,0 +1,51 @@
+# Perfil de producao (ativado com SPRING_PROFILES_ACTIVE=prod).
+# Nenhuma senha padrao e aceita aqui: todas as credenciais devem vir de variaveis de ambiente.
+spring:
+  datasource:
+    url: jdbc:mysql://${DB_HOST}:${DB_PORT:3306}/${DB_NAME}?useSSL=${DB_USE_SSL:true}&allowPublicKeyRetrieval=${DB_ALLOW_PUBLIC_KEY_RETRIEVAL:false}&serverTimezone=UTC&characterEncoding=UTF-8
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+
+  jpa:
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+  # Necessario atras de Proxy Reverso (Caddy/Nginx/Cloudflare/Railway) para registrar o IP real (LGPD) e HTTPS
+  forward-headers-strategy: framework
+
+app:
+  cors:
+    allowed-origin-patterns: ${CORS_ALLOWED_ORIGINS}
+  storage:
+    tipo: ${APP_STORAGE_TIPO:s3}
+    s3:
+      endpoint: ${MINIO_ENDPOINT}
+      bucket: ${MINIO_BUCKET:projetoadvogado-docs}
+      region: ${MINIO_REGION:us-east-1}
+      access-key: ${MINIO_ACCESS_KEY}
+      secret-key: ${MINIO_SECRET_KEY}
+  security:
+    jwt:
+      secret: ${JWT_SECRET}
+      issuer: ${JWT_ISSUER:projetoadvogado-api}
+      access-token-expiration-seconds: ${JWT_ACCESS_EXPIRATION:3600}
+
+# Por seguranca, Swagger fica desabilitado em producao (habilite apenas via SWAGGER_ENABLED=true se precisar)
+springdoc:
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:false}
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:false}
+
+logging:
+  level:
+    root: INFO
+    com.projetoadvogado: INFO
