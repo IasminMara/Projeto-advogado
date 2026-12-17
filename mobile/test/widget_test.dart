@@ -152,4 +152,143 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Protocolar peticao inicial'), findsOneWidget);
   });
+
+  testWidgets('Login de Cliente abre PortalClienteScreen com processos, detalhes/download e contratos',
+      (tester) async {
+    final mockHttp = MockClient((req) async {
+      switch (req.url.path) {
+        case '/api/v1/auth/login':
+          return http.Response(
+            jsonEncode({
+              'accessToken': 'jwt-cliente',
+              'refreshToken': 'ref-cliente',
+              'nome': 'Alice Cliente',
+              'email': 'alice@mail.com',
+              'tipoAcesso': 'CLIENTE',
+              'clienteId': 'cli-1',
+              'escritorio': {'nomeFantasia': 'Iasmin Advocacia'},
+            }),
+            200,
+          );
+        case '/api/v1/portal-cliente/meus-processos':
+          return http.Response(
+            jsonEncode([
+              {
+                'id': 'p1',
+                'numeroCnj': '00022111120268260100',
+                'titulo': 'Acao de Indenizacao Alice',
+                'areaDireito': 'CIVEL',
+                'faseAtual': 'CONHECIMENTO',
+                'status': 'EM_ANDAMENTO',
+              },
+            ]),
+            200,
+          );
+        case '/api/v1/portal-cliente/meus-processos/p1':
+          return http.Response(
+            jsonEncode({
+              'id': 'p1',
+              'numeroCnj': '00022111120268260100',
+              'titulo': 'Acao de Indenizacao Alice',
+              'areaDireito': 'CIVEL',
+              'status': 'EM_ANDAMENTO',
+              'advogadoResponsavelNome': 'Dra. Iasmin',
+              'andamentos': [
+                {
+                  'id': 'a1',
+                  'dataAndamento': '2026-12-17T10:00:00Z',
+                  'titulo': 'Peticao inicial protocolada',
+                  'descricao': 'Protocolo concluido',
+                },
+              ],
+              'prazos': [
+                {
+                  'id': 'pr1',
+                  'tipo': 'AUDIENCIA',
+                  'titulo': 'Audiencia de Conciliacao',
+                  'dataLimite': '2026-12-22T14:00:00Z',
+                  'status': 'PENDENTE',
+                },
+              ],
+              'documentos': [
+                {
+                  'id': 'd1',
+                  'nomeArquivo': 'peticao-alice.pdf',
+                  'tipoPeca': 'PETICAO_INICIAL',
+                },
+              ],
+            }),
+            200,
+          );
+        case '/api/v1/portal-cliente/meus-processos/p1/documentos/d1/download':
+          return http.Response.bytes(utf8.encode('%PDF-1.7 alice'), 200);
+        case '/api/v1/portal-cliente/meus-contratos':
+          return http.Response(
+            jsonEncode([
+              {
+                'id': 'ct1',
+                'numeroContrato': 'CTR-A-001',
+                'titulo': 'Honorarios Alice',
+                'valorTotal': 4000.0,
+                'status': 'ATIVO',
+                'parcelas': [
+                  {
+                    'id': 'par1',
+                    'numeroParcela': 1,
+                    'dataVencimento': '2027-01-15',
+                    'valor': 2000.0,
+                    'status': 'PENDENTE',
+                  },
+                ],
+              },
+            ]),
+            200,
+          );
+        default:
+          return http.Response('[]', 200);
+      }
+    });
+
+    final api = ProjetoAdvogadoApiClient(
+      baseUrl: 'http://localhost:8080',
+      httpClient: mockHttp,
+      storage: MemoriaSessaoStorage(),
+    );
+
+    await tester.pumpWidget(ProjetoAdvogadoApp(api: api));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.widgetWithText(TextField, 'E-mail'), 'alice@mail.com');
+    await tester.enterText(find.widgetWithText(TextField, 'Senha'), 'senhaA123');
+    await tester.tap(find.text('Entrar'));
+    await tester.pumpAndSettle();
+
+    // Deve rotear automaticamente para o Portal do Cliente!
+    expect(find.text('Portal do Cliente'), findsOneWidget);
+    expect(find.text('Acao de Indenizacao Alice'), findsOneWidget);
+    expect(find.textContaining('0002211-11.2026.8.26.0100'), findsOneWidget);
+
+    // Abre detalhe do processo e verifica andamento, prazo e documento compartilhado
+    await tester.tap(find.text('Acao de Indenizacao Alice'));
+    await tester.pumpAndSettle();
+    expect(find.text('Peticao inicial protocolada'), findsOneWidget);
+    expect(find.text('Audiencia de Conciliacao'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('peticao-alice.pdf'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text('peticao-alice.pdf'), findsOneWidget);
+
+    // Fecha o detalhe e navega para Meus Contratos
+    Navigator.of(tester.element(find.text('peticao-alice.pdf'))).pop();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Meus Contratos (1)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Honorarios Alice'), findsOneWidget);
+    await tester.tap(find.text('Honorarios Alice'));
+    await tester.pumpAndSettle();
+    expect(find.text('Parcela 1 — R\$ 2.000,00'), findsOneWidget);
+  });
 }

@@ -456,6 +456,53 @@ class ProjetoAdvogadoApiClient {
 
   Future<void> removerNotificacao(String id) async => _delete('/api/v1/notificacoes/$id');
 
+  // --- Portal do Cliente (Gestao pelo Advogado + Consulta pelo Proprio Cliente) ---
+
+  Future<Map<String, dynamic>?> consultarAcessoPortalCliente(String clienteId) async {
+    final res = await _http.get(
+      Uri.parse('$baseUrl/api/v1/clientes/$clienteId/acesso-portal'),
+      headers: _headers,
+    );
+    if (res.statusCode == 404) return null;
+    if (res.statusCode >= 200 && res.statusCode < 300) {
+      return (res.body.isNotEmpty ? jsonDecode(res.body) : null) as Map<String, dynamic>?;
+    }
+    _lancarErro(res);
+  }
+
+  Future<Map<String, dynamic>> liberarAcessoPortalCliente({
+    required String clienteId,
+    String? email,
+    required String senhaInicial,
+  }) async {
+    return _post('/api/v1/clientes/$clienteId/acesso-portal', {
+      if (email != null && email.isNotEmpty) 'email': email,
+      'senhaInicial': senhaInicial,
+    });
+  }
+
+  Future<void> revogarAcessoPortalCliente(String clienteId) async =>
+      _delete('/api/v1/clientes/$clienteId/acesso-portal');
+
+  Future<List<dynamic>> listarMeusProcessosPortal() async =>
+      _getList('/api/v1/portal-cliente/meus-processos');
+
+  Future<Map<String, dynamic>> detalharMeuProcessoPortal(String processoId) async =>
+      _getMap('/api/v1/portal-cliente/meus-processos/$processoId');
+
+  Future<List<dynamic>> listarMeusContratosPortal() async =>
+      _getList('/api/v1/portal-cliente/meus-contratos');
+
+  Future<Uint8List> baixarDocumentoPortal(String processoId, String documentoId) async {
+    final res = await _executarComRefresh(
+      () => _http.get(
+        Uri.parse('$baseUrl/api/v1/portal-cliente/meus-processos/$processoId/documentos/$documentoId/download'),
+        headers: {if (_token != null) 'Authorization': 'Bearer $_token'},
+      ),
+    );
+    return res.bodyBytes;
+  }
+
   // --- Helpers HTTP com Auto-Refresh em 401 ---
 
   Future<http.Response> _executarComRefresh(Future<http.Response> Function() chamada) async {
