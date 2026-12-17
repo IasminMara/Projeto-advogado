@@ -3,6 +3,7 @@ import '../services/api_client.dart';
 import '../utils/formatadores_br.dart';
 import 'auth_screen.dart';
 import 'detalhes_sheets.dart';
+import 'minha_conta_dialog.dart';
 import 'notificacoes_sheet.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -968,6 +969,15 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
           IconButton(icon: const Icon(Icons.refresh), onPressed: _carregarDados),
+          IconButton(
+            tooltip: 'Excluir minha conta',
+            icon: const Icon(Icons.no_accounts_outlined),
+            onPressed: () => abrirDialogoExcluirMinhaConta(
+              context: context,
+              api: widget.api,
+              isClientePortal: false,
+            ),
+          ),
           IconButton(
             icon: const Icon(Icons.logout),
             onPressed: () async {
