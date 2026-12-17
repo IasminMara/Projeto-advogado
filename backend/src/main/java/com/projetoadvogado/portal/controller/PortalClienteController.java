@@ -4,6 +4,7 @@ import com.projetoadvogado.portal.dto.PortalClienteDtos.ContratoPortal;
 import com.projetoadvogado.portal.dto.PortalClienteDtos.ProcessoDetalhePortal;
 import com.projetoadvogado.portal.dto.PortalClienteDtos.ProcessoResumoPortal;
 import com.projetoadvogado.portal.service.PortalClienteService;
+import com.projetoadvogado.relatorios.service.RelatorioPdfService;
 import com.projetoadvogado.shared.storage.RespostaArquivoUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -24,9 +25,11 @@ import java.util.UUID;
 public class PortalClienteController {
 
     private final PortalClienteService portalService;
+    private final RelatorioPdfService pdfService;
 
-    public PortalClienteController(PortalClienteService portalService) {
+    public PortalClienteController(PortalClienteService portalService, RelatorioPdfService pdfService) {
         this.portalService = portalService;
+        this.pdfService = pdfService;
     }
 
     @GetMapping("/meus-processos")
@@ -45,6 +48,12 @@ public class PortalClienteController {
     @Operation(summary = "Baixar documento marcado como visivel ao cliente no processo")
     public ResponseEntity<byte[]> baixarDocumento(@PathVariable UUID id, @PathVariable UUID documentoId) {
         return RespostaArquivoUtil.montarDownload(portalService.baixarDocumentoDoMeuProcesso(id, documentoId));
+    }
+
+    @GetMapping("/meus-processos/{id}/pdf")
+    @Operation(summary = "Baixar resumo atualizado do proprio processo em PDF (sem dados internos do escritorio)")
+    public ResponseEntity<byte[]> baixarPdfMeuProcesso(@PathVariable UUID id) {
+        return RespostaArquivoUtil.montarDownload(pdfService.gerarFichaProcessoPortalClientePdf(id));
     }
 
     @GetMapping("/meus-contratos")

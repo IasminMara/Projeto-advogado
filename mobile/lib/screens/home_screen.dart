@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../services/api_client.dart';
 import '../utils/formatadores_br.dart';
 import 'auth_screen.dart';
+import 'dashboard_screen.dart';
 import 'detalhes_sheets.dart';
 import 'minha_conta_dialog.dart';
 import 'notificacoes_sheet.dart';
@@ -954,6 +955,15 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(
         title: Text('${escritorio['nomeFantasia'] ?? escritorio['razaoSocial'] ?? 'Projeto Advogado'}'),
         actions: [
+          IconButton(
+            tooltip: 'Dashboard Gerencial',
+            icon: const Icon(Icons.analytics_outlined),
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => DashboardScreen(api: widget.api)),
+              );
+            },
+          ),
           IconButton(
             tooltip: 'Notificacoes',
             onPressed: () => abrirCentralNotificacoes(

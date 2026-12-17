@@ -113,6 +113,25 @@ class _PortalClienteScreenState extends State<PortalClienteScreen> {
                     ),
                 ],
               ),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: () async {
+                  try {
+                    final bytes = await widget.api.baixarMeuProcessoPdfPortal(processoId);
+                    if (!ctx.mounted) return;
+                    ScaffoldMessenger.of(ctx).showSnackBar(
+                      SnackBar(content: Text('PDF do processo gerado (${bytes.length} bytes).')),
+                    );
+                  } catch (e) {
+                    if (!ctx.mounted) return;
+                    ScaffoldMessenger.of(ctx).showSnackBar(
+                      SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+                    );
+                  }
+                },
+                icon: const Icon(Icons.picture_as_pdf_outlined),
+                label: const Text('Baixar Resumo do Processo (PDF)'),
+              ),
               const Divider(height: 24),
               Text('Andamentos (${andamentos.length})', style: Theme.of(ctx).textTheme.titleMedium),
               const SizedBox(height: 8),

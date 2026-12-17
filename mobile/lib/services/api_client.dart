@@ -523,6 +523,44 @@ class ProjetoAdvogadoApiClient {
     return res.bodyBytes;
   }
 
+  Future<Uint8List> baixarMeuProcessoPdfPortal(String processoId) async {
+    final res = await _executarComRefresh(
+      () => _http.get(
+        Uri.parse('$baseUrl/api/v1/portal-cliente/meus-processos/$processoId/pdf'),
+        headers: {if (_token != null) 'Authorization': 'Bearer $_token'},
+      ),
+    );
+    return res.bodyBytes;
+  }
+
+  // --- Relatorios PDF & Dashboard Gerencial ---
+
+  Future<Map<String, dynamic>> obterDashboardGerencial() async =>
+      _getMap('/api/v1/relatorios/dashboard');
+
+  Future<Uint8List> baixarFichaProcessoPdf(String processoId) async {
+    final res = await _executarComRefresh(
+      () => _http.get(
+        Uri.parse('$baseUrl/api/v1/relatorios/processos/$processoId/pdf'),
+        headers: {if (_token != null) 'Authorization': 'Bearer $_token'},
+      ),
+    );
+    return res.bodyBytes;
+  }
+
+  Future<Uint8List> baixarFluxoCaixaPdf({String? dataInicio, String? dataFim}) async {
+    final params = <String, String>{
+      if (dataInicio != null && dataInicio.isNotEmpty) 'dataInicio': dataInicio,
+      if (dataFim != null && dataFim.isNotEmpty) 'dataFim': dataFim,
+    };
+    final uri = Uri.parse('$baseUrl/api/v1/relatorios/financeiro/fluxo-caixa/pdf')
+        .replace(queryParameters: params.isEmpty ? null : params);
+    final res = await _executarComRefresh(
+      () => _http.get(uri, headers: {if (_token != null) 'Authorization': 'Bearer $_token'}),
+    );
+    return res.bodyBytes;
+  }
+
   // --- Helpers HTTP com Auto-Refresh em 401 ---
 
   Future<http.Response> _executarComRefresh(Future<http.Response> Function() chamada) async {
