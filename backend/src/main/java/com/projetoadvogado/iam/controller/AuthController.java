@@ -8,10 +8,13 @@ import com.projetoadvogado.iam.dto.AuthDtos.RefreshTokenRequest;
 import com.projetoadvogado.iam.dto.AuthDtos.RegisterEscritorioRequest;
 import com.projetoadvogado.iam.service.AuthService;
 import com.projetoadvogado.iam.service.MinhaContaService;
+import com.projetoadvogado.iam.service.PrivacidadeLgpdService;
+import com.projetoadvogado.shared.storage.RespostaArquivoUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
@@ -22,10 +25,16 @@ public class AuthController {
 
     private final AuthService authService;
     private final MinhaContaService minhaContaService;
+    private final PrivacidadeLgpdService privacidadeLgpdService;
 
-    public AuthController(AuthService authService, MinhaContaService minhaContaService) {
+    public AuthController(
+            AuthService authService,
+            MinhaContaService minhaContaService,
+            PrivacidadeLgpdService privacidadeLgpdService
+    ) {
         this.authService = authService;
         this.minhaContaService = minhaContaService;
+        this.privacidadeLgpdService = privacidadeLgpdService;
     }
 
     @PostMapping("/register")
@@ -58,6 +67,13 @@ public class AuthController {
     @Operation(summary = "Consultar dados do usuario autenticado, escritorio e permissoes")
     public MeResponse me() {
         return authService.me();
+    }
+
+    @GetMapping("/minha-conta/exportar")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Exportar meus dados pessoais em JSON (Portabilidade LGPD Art. 18, V)")
+    public ResponseEntity<byte[]> exportarMeusDados() {
+        return RespostaArquivoUtil.montarDownload(privacidadeLgpdService.exportarMeusDados());
     }
 
     @PostMapping("/minha-conta/excluir")

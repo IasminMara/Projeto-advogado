@@ -982,11 +982,16 @@ class _HomeScreenState extends State<HomeScreen> {
           IconButton(
             tooltip: 'Excluir minha conta',
             icon: const Icon(Icons.no_accounts_outlined),
-            onPressed: () => abrirDialogoExcluirMinhaConta(
-              context: context,
-              api: widget.api,
-              isClientePortal: false,
-            ),
+            onPressed: () {
+              final grupos = (widget.session['grupos'] as List<dynamic>?) ?? const [];
+              final isAdmin = grupos.any((g) => '$g'.toLowerCase() == 'socio administrador');
+              abrirDialogoExcluirMinhaConta(
+                context: context,
+                api: widget.api,
+                isClientePortal: false,
+                isSocioAdmin: isAdmin,
+              );
+            },
           ),
           IconButton(
             icon: const Icon(Icons.logout),

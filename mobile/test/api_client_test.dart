@@ -221,4 +221,41 @@ void main() {
     expect(utf8.decode(await api.baixarFluxoCaixaPdf(dataInicio: '2026-12-01', dataFim: '2026-12-31')), '%PDF-1.7 ok');
     expect(utf8.decode(await api.baixarMeuProcessoPdfPortal('p1')), '%PDF-1.7 ok');
   });
+
+  test('exporta dados LGPD (JSON) e encerra escritorio limpando sessao', () async {
+    bool encerrou = false;
+    final mockHttp = MockClient((req) async {
+      if (req.url.path == '/api/v1/auth/minha-conta/exportar' && req.method == 'GET') {
+        return http.Response.bytes(utf8.encode('{"baseLegal":"LGPD"}'), 200);
+      }
+      if (req.url.path == '/api/v1/escritorio/encerrar' && req.method == 'POST') {
+        final body = jsonDecode(req.body) as Map<String, dynamic>;
+        expect(body['cnpjConfirmacao'], '11222333000181');
+        encerrou = true;
+        return http.Response('', 204);
+      }
+      return http.Response('Not Found', 404);
+    });
+
+    final storage = MemoriaSessaoStorage();
+    await storage.salvar(accessToken: 'jwt-1', refreshToken: 'ref-1', session: const {'nome': 'Admin'});
+    final api = ProjetoAdvogadoApiClient(
+      baseUrl: 'http://localhost:8080',
+      httpClient: mockHttp,
+      storage: storage,
+    );
+    api.setToken('jwt-1');
+
+    final dados = await api.exportarMeusDadosLgpd();
+    expect(utf8.decode(dados), contains('LGPD'));
+
+    await api.encerrarEscritorio(
+      senhaAtual: 'admin123',
+      cnpjConfirmacao: '11222333000181',
+      motivo: 'Fim da assinatura',
+    );
+    expect(encerrou, isTrue);
+    expect(api.isAuthenticated, isFalse);
+    expect(await storage.lerRefreshToken(), isNull);
+  });
 }
