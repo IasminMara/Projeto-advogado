@@ -22,5 +22,8 @@ public interface ProcessoRepository extends JpaRepository<Processo, UUID> {
     @EntityGraph(attributePaths = {"cliente", "contrato", "advogadoResponsavel"})
     Optional<Processo> findByIdAndExcluidoEmIsNull(UUID id);
 
+    @EntityGraph(attributePaths = {"cliente", "contrato", "advogadoResponsavel"})
+    Optional<Processo> findByIdAndClienteIdAndExcluidoEmIsNull(UUID id, UUID clienteId);
+
     boolean existsByNumeroCnjIgnoreCaseAndExcluidoEmIsNull(String numeroCnj);
 }
