@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 import '../services/api_client.dart';
+import '../utils/baixar_arquivo.dart';
 import '../utils/formatadores_br.dart';
 
 /// Dashboard Gerencial com KPIs consolidados, grafico de barras de 6 meses (Entradas x Saidas),
@@ -47,9 +48,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
     setState(() => _exportandoPdf = true);
     try {
       final bytes = await widget.api.baixarFluxoCaixaPdf();
+      final msg = await salvarOuBaixarArquivo(
+        bytes: bytes,
+        nomeArquivo: 'fluxo-caixa.pdf',
+        mimeType: 'application/pdf',
+      );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('PDF de Fluxo de Caixa gerado com sucesso (${bytes.length} bytes).')),
+        SnackBar(content: Text('PDF de Fluxo de Caixa gerado com sucesso — $msg')),
       );
     } catch (e) {
       if (!mounted) return;

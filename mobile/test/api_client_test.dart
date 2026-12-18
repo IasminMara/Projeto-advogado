@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -257,5 +258,55 @@ void main() {
     expect(encerrou, isTrue);
     expect(api.isAuthenticated, isFalse);
     expect(await storage.lerRefreshToken(), isNull);
+  });
+
+  test('altera senha, recupera senha e faz upload multipart de documentos', () async {
+    int uploads = 0;
+    bool alterouSenha = false;
+    bool redefiniuSenha = false;
+
+    final mockHttp = MockClient((req) async {
+      if (req.url.path == '/api/v1/auth/minha-senha' && req.method == 'PATCH') {
+        alterouSenha = true;
+        return http.Response('', 204);
+      }
+      if (req.url.path == '/api/v1/auth/esqueci-senha' && req.method == 'POST') {
+        return http.Response(jsonEncode({'mensagem': 'Codigo enviado se cadastrado.'}), 200);
+      }
+      if (req.url.path == '/api/v1/auth/redefinir-senha' && req.method == 'POST') {
+        redefiniuSenha = true;
+        return http.Response('', 204);
+      }
+      if (req.url.path.endsWith('/upload') && req.method == 'POST') {
+        uploads++;
+        return http.Response(jsonEncode({'id': 'doc-$uploads', 'nomeArquivo': 'teste.pdf'}), 201);
+      }
+      return http.Response('Not Found', 404);
+    });
+
+    final api = ProjetoAdvogadoApiClient(
+      baseUrl: 'http://localhost:8080',
+      httpClient: mockHttp,
+      storage: MemoriaSessaoStorage(),
+    );
+    api.setToken('jwt-sec');
+
+    await api.alterarMinhaSenha(senhaAtual: 'old123', novaSenha: 'new456');
+    expect(alterouSenha, isTrue);
+
+    final msg = await api.solicitarRecuperacaoSenha(email: 'iasmin@adv.com');
+    expect(msg, contains('Codigo enviado'));
+
+    await api.redefinirSenhaComCodigo(codigo: 'ABCD1234', novaSenha: 'reset789');
+    expect(redefiniuSenha, isTrue);
+
+    final bytes = Uint8List.fromList(utf8.encode('%PDF-1.7'));
+    final d1 = await api.uploadDocumentoProcesso(processoId: 'p1', nomeArquivo: 'peticao.pdf', bytes: bytes);
+    final d2 = await api.uploadDocumentoContrato(contratoId: 'c1', nomeArquivo: 'contrato.pdf', bytes: bytes);
+    final d3 = await api.uploadComprovanteContaPagar(contaPagarId: 'cp1', nomeArquivo: 'boleto.png', bytes: bytes);
+    expect(d1['id'], 'doc-1');
+    expect(d2['id'], 'doc-2');
+    expect(d3['id'], 'doc-3');
+    expect(uploads, 3);
   });
 }

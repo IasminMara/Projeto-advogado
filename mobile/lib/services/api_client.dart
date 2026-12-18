@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 import 'sessao_storage.dart';
 
 /// Cliente HTTP completo do Projeto Advogado com sessao persistente
@@ -179,6 +180,43 @@ class ProjetoAdvogadoApiClient {
     _token = null;
     _refreshToken = null;
     await _storage.limpar();
+  }
+
+  /// Alterar a propria senha estando autenticado (equipe ou cliente do portal).
+  Future<void> alterarMinhaSenha({
+    required String senhaAtual,
+    required String novaSenha,
+  }) async {
+    await _executarComRefresh(
+      () => _http.patch(
+        Uri.parse('$baseUrl/api/v1/auth/minha-senha'),
+        headers: _headers,
+        body: jsonEncode({'senhaAtual': senhaAtual, 'novaSenha': novaSenha}),
+      ),
+    );
+  }
+
+  /// Solicitar codigo temporario de recuperacao de senha (anti-enumeracao).
+  Future<String> solicitarRecuperacaoSenha({
+    required String email,
+    String? cnpj,
+  }) async {
+    final data = await _postPublic('/api/v1/auth/esqueci-senha', {
+      'email': email,
+      if (cnpj != null && cnpj.isNotEmpty) 'cnpj': cnpj,
+    });
+    return '${data['mensagem'] ?? 'Solicitacao processada.'}';
+  }
+
+  /// Redefinir senha com codigo temporario recebido (revoga sessoes ativas).
+  Future<void> redefinirSenhaComCodigo({
+    required String codigo,
+    required String novaSenha,
+  }) async {
+    await _postPublic('/api/v1/auth/redefinir-senha', {
+      'codigo': codigo,
+      'novaSenha': novaSenha,
+    });
   }
 
   Future<void> _persistirSessao(Map<String, dynamic> data) async {
@@ -592,6 +630,76 @@ class ProjetoAdvogadoApiClient {
       () => _http.get(uri, headers: {if (_token != null) 'Authorization': 'Bearer $_token'}),
     );
     return res.bodyBytes;
+  }
+
+  // --- Upload Real Multipart (PDF / Imagens / DOCX / TXT) ---
+
+  Future<Map<String, dynamic>> uploadDocumentoProcesso({
+    required String processoId,
+    required String nomeArquivo,
+    required Uint8List bytes,
+    String tipoPeca = 'PECA_PROCESSUAL',
+    bool visivelCliente = true,
+  }) async {
+    final uri = Uri.parse('$baseUrl/api/v1/processos/$processoId/documentos/upload').replace(
+      queryParameters: {
+        'tipoPeca': tipoPeca,
+        'visivelCliente': visivelCliente.toString(),
+      },
+    );
+    return _uploadMultipart(uri, nomeArquivo, bytes);
+  }
+
+  Future<Map<String, dynamic>> uploadDocumentoContrato({
+    required String contratoId,
+    required String nomeArquivo,
+    required Uint8List bytes,
+  }) async {
+    final uri = Uri.parse('$baseUrl/api/v1/contratos/$contratoId/documento/upload');
+    return _uploadMultipart(uri, nomeArquivo, bytes);
+  }
+
+  Future<Map<String, dynamic>> uploadComprovanteContaPagar({
+    required String contaPagarId,
+    required String nomeArquivo,
+    required Uint8List bytes,
+  }) async {
+    final uri = Uri.parse('$baseUrl/api/v1/financeiro/contas-pagar/$contaPagarId/comprovante/upload');
+    return _uploadMultipart(uri, nomeArquivo, bytes);
+  }
+
+  Future<Map<String, dynamic>> _uploadMultipart(Uri uri, String nomeArquivo, Uint8List bytes) async {
+    Future<http.Response> enviar() async {
+      final req = http.MultipartRequest('POST', uri);
+      if (_token != null) {
+        req.headers['Authorization'] = 'Bearer $_token';
+      }
+      req.files.add(
+        http.MultipartFile.fromBytes(
+          'arquivo',
+          bytes,
+          filename: nomeArquivo,
+          contentType: _inferirMediaType(nomeArquivo),
+        ),
+      );
+      final streamed = await _http.send(req);
+      return http.Response.fromStream(streamed);
+    }
+
+    final res = await _executarComRefresh(enviar);
+    return (res.body.isNotEmpty ? jsonDecode(res.body) : <String, dynamic>{}) as Map<String, dynamic>;
+  }
+
+  MediaType _inferirMediaType(String nomeArquivo) {
+    final lower = nomeArquivo.toLowerCase();
+    if (lower.endsWith('.pdf')) return MediaType('application', 'pdf');
+    if (lower.endsWith('.png')) return MediaType('image', 'png');
+    if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return MediaType('image', 'jpeg');
+    if (lower.endsWith('.txt')) return MediaType('text', 'plain');
+    if (lower.endsWith('.docx')) {
+      return MediaType('application', 'vnd.openxmlformats-officedocument.wordprocessingml.document');
+    }
+    return MediaType('application', 'octet-stream');
   }
 
   // --- Helpers HTTP com Auto-Refresh em 401 ---

@@ -23,6 +23,7 @@ import com.projetoadvogado.shared.exception.ConflictException;
 import com.projetoadvogado.shared.exception.ResourceNotFoundException;
 import com.projetoadvogado.shared.security.AuthenticatedUser;
 import com.projetoadvogado.shared.security.JwtService;
+import com.projetoadvogado.shared.security.LoginRateLimiter;
 import com.projetoadvogado.shared.tenancy.TenantContext;
 import com.projetoadvogado.shared.validation.DocumentoBrValidator;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -61,6 +62,7 @@ public class AuthService {
     private final FinanceiroSeedService financeiroSeedService;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final LoginRateLimiter loginRateLimiter;
     private final TransactionTemplate transactionTemplate;
 
     public AuthService(
@@ -74,6 +76,7 @@ public class AuthService {
             FinanceiroSeedService financeiroSeedService,
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
+            LoginRateLimiter loginRateLimiter,
             TransactionTemplate transactionTemplate
     ) {
         this.escritorioRepository = escritorioRepository;
@@ -86,6 +89,7 @@ public class AuthService {
         this.financeiroSeedService = financeiroSeedService;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.loginRateLimiter = loginRateLimiter;
         this.transactionTemplate = transactionTemplate;
     }
 
@@ -154,6 +158,8 @@ public class AuthService {
 
     public AuthResponse login(LoginRequest request) {
         String email = request.email().trim().toLowerCase();
+        loginRateLimiter.verificarBloqueio(email);
+
         String cnpj = request.cnpj() != null && !request.cnpj().isBlank()
                 ? DocumentoBrValidator.normalizarEValidarCnpj(request.cnpj())
                 : null;
@@ -163,6 +169,7 @@ public class AuthService {
         );
 
         if (tenantIds == null || tenantIds.isEmpty()) {
+            loginRateLimiter.registrarFalha(email);
             throw new BadCredentialsException("E-mail ou senha invalidos.");
         }
         if (tenantIds.size() > 1) {
@@ -173,7 +180,7 @@ public class AuthService {
         UUID tenantId = UUID.fromString(tenantIds.getFirst());
         TenantContext.setCurrentTenant(tenantId);
         try {
-            return transactionTemplate.execute(status -> {
+            AuthResponse response = transactionTemplate.execute(status -> {
                 Usuario usuario = usuarioRepository.findByEmailIgnoreCaseAndExcluidoEmIsNull(email)
                         .orElseThrow(() -> new BadCredentialsException("E-mail ou senha invalidos."));
 
@@ -181,6 +188,7 @@ public class AuthService {
                     throw new BadCredentialsException("Usuario desativado. Contate o administrador do escritorio.");
                 }
                 if (!passwordEncoder.matches(request.senha(), usuario.getSenhaCriptografada())) {
+                    loginRateLimiter.registrarFalha(email);
                     throw new BadCredentialsException("E-mail ou senha invalidos.");
                 }
 
@@ -194,6 +202,8 @@ public class AuthService {
                 List<String> permissions = permissionResolverService.resolveEffectivePermissions(usuario);
                 return buildAuthResponse(usuario, escritorio, permissions, refreshToken);
             });
+            loginRateLimiter.limparFalhas(email);
+            return response;
         } finally {
             TenantContext.clear();
         }

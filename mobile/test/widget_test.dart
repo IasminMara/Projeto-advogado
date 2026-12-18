@@ -17,6 +17,7 @@ void main() {
 
     expect(find.text('Acessar Escritorio'), findsOneWidget);
     expect(find.text('Entrar'), findsOneWidget);
+    expect(find.text('Esqueci minha senha'), findsOneWidget);
 
     await tester.tap(find.text('Primeiro acesso? Cadastrar escritorio'));
     await tester.pumpAndSettle();
@@ -292,10 +293,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Parcela 1 — R\$ 2.000,00'), findsOneWidget);
 
-    // Abre dialogo Excluir minha conta (requisito Google Play / App Store + Portabilidade LGPD)
+    // Abre dialogo Excluir minha conta (requisito Google Play / App Store + Portabilidade LGPD + Alterar Senha)
     await tester.tap(find.byTooltip('Excluir minha conta'));
     await tester.pumpAndSettle();
     expect(find.text('Excluir minha conta'), findsOneWidget);
+    expect(find.text('Alterar Minha Senha'), findsOneWidget);
     expect(find.text('Exportar Meus Dados (JSON — LGPD)'), findsOneWidget);
     expect(find.textContaining('LGPD Art. 16'), findsOneWidget);
   });

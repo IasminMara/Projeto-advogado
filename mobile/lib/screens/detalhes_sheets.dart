@@ -1,5 +1,7 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import '../services/api_client.dart';
+import '../utils/baixar_arquivo.dart';
 import '../utils/formatadores_br.dart';
 
 Future<bool> _confirmarExclusao(BuildContext context, String titulo, String mensagem) async {
@@ -685,20 +687,58 @@ Future<bool> abrirDetalheProcesso({
                 Text('Equipe (${equipe.length}) • Documentos (${documentos.length})',
                     style: Theme.of(ctx).textTheme.bodySmall),
                 const SizedBox(height: 10),
-                OutlinedButton.icon(
-                  onPressed: () async {
-                    try {
-                      final bytes = await api.baixarFichaProcessoPdf(processo['id'] as String);
-                      if (!ctx.mounted) return;
-                      ScaffoldMessenger.of(ctx).showSnackBar(
-                        SnackBar(content: Text('Ficha do processo em PDF gerada (${bytes.length} bytes).')),
-                      );
-                    } catch (e) {
-                      onError(e);
-                    }
-                  },
-                  icon: const Icon(Icons.picture_as_pdf_outlined),
-                  label: const Text('Exportar Ficha Completa (PDF)'),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: () async {
+                        try {
+                          final picked = await FilePicker.pickFiles(
+                            type: FileType.custom,
+                            allowedExtensions: ['pdf', 'png', 'jpg', 'jpeg', 'txt', 'docx'],
+                          );
+                          if (picked.isEmpty) return;
+                          final file = picked.first;
+                          final bytes = await file.readAsBytes();
+                          await api.uploadDocumentoProcesso(
+                            processoId: processo['id'] as String,
+                            nomeArquivo: file.name,
+                            bytes: bytes,
+                            visivelCliente: true,
+                          );
+                          final atualizados = await api.listarDocumentosProcesso(processo['id'] as String);
+                          setModalState(() => documentos = atualizados);
+                          if (!ctx.mounted) return;
+                          ScaffoldMessenger.of(ctx).showSnackBar(
+                            SnackBar(content: Text('Documento "${file.name}" anexado com sucesso!')),
+                          );
+                        } catch (e) {
+                          onError(e);
+                        }
+                      },
+                      icon: const Icon(Icons.upload_file_outlined),
+                      label: const Text('Anexar PDF / Arquivo'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () async {
+                        try {
+                          final bytes = await api.baixarFichaProcessoPdf(processo['id'] as String);
+                          final msg = await salvarOuBaixarArquivo(
+                            bytes: bytes,
+                            nomeArquivo: 'ficha-processo-${processo['numeroCnj'] ?? processo['id']}.pdf',
+                            mimeType: 'application/pdf',
+                          );
+                          if (!ctx.mounted) return;
+                          ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text(msg)));
+                        } catch (e) {
+                          onError(e);
+                        }
+                      },
+                      icon: const Icon(Icons.picture_as_pdf_outlined),
+                      label: const Text('Exportar Ficha (PDF)'),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 16),
                 Row(

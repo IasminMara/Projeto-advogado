@@ -94,6 +94,40 @@ public final class AuthDtos {
     ) {
     }
 
+    public record AlterarSenhaRequest(
+            @NotBlank(message = "Senha atual e obrigatoria")
+            String senhaAtual,
+
+            @NotBlank(message = "Nova senha e obrigatoria")
+            @Size(min = 6, max = 100, message = "Nova senha deve ter entre 6 e 100 caracteres")
+            String novaSenha
+    ) {
+    }
+
+    public record EsqueciSenhaRequest(
+            @NotBlank(message = "E-mail e obrigatorio")
+            @Email(message = "E-mail invalido")
+            String email,
+
+            @Size(max = 18)
+            String cnpj
+    ) {
+    }
+
+    public record RedefinirSenhaRequest(
+            @NotBlank(message = "Codigo de recuperacao e obrigatorio")
+            @Size(min = 6, max = 64)
+            String codigo,
+
+            @NotBlank(message = "Nova senha e obrigatoria")
+            @Size(min = 6, max = 100, message = "Nova senha deve ter entre 6 e 100 caracteres")
+            String novaSenha
+    ) {
+    }
+
+    public record MensagemResponse(String mensagem) {
+    }
+
     public record AuthResponse(
             String accessToken,
             String refreshToken,

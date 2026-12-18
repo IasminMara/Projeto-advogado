@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/api_client.dart';
+import '../utils/baixar_arquivo.dart';
 import '../utils/formatadores_br.dart';
 import 'auth_screen.dart';
 import 'minha_conta_dialog.dart';
@@ -118,10 +119,13 @@ class _PortalClienteScreenState extends State<PortalClienteScreen> {
                 onPressed: () async {
                   try {
                     final bytes = await widget.api.baixarMeuProcessoPdfPortal(processoId);
-                    if (!ctx.mounted) return;
-                    ScaffoldMessenger.of(ctx).showSnackBar(
-                      SnackBar(content: Text('PDF do processo gerado (${bytes.length} bytes).')),
+                    final msg = await salvarOuBaixarArquivo(
+                      bytes: bytes,
+                      nomeArquivo: 'processo-${detalhe['numeroCnj'] ?? processoId}.pdf',
+                      mimeType: 'application/pdf',
                     );
+                    if (!ctx.mounted) return;
+                    ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text(msg)));
                   } catch (e) {
                     if (!ctx.mounted) return;
                     ScaffoldMessenger.of(ctx).showSnackBar(
@@ -188,14 +192,13 @@ class _PortalClienteScreenState extends State<PortalClienteScreen> {
                             processoId,
                             map['id'] as String,
                           );
-                          if (!ctx.mounted) return;
-                          ScaffoldMessenger.of(ctx).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                'Documento "${map['nomeArquivo']}" baixado (${bytes.length} bytes).',
-                              ),
-                            ),
+                          final msg = await salvarOuBaixarArquivo(
+                            bytes: bytes,
+                            nomeArquivo: '${map['nomeArquivo'] ?? 'documento.pdf'}',
+                            mimeType: '${map['tipoConteudo'] ?? 'application/pdf'}',
                           );
+                          if (!ctx.mounted) return;
+                          ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text(msg)));
                         } catch (e) {
                           if (!ctx.mounted) return;
                           ScaffoldMessenger.of(ctx).showSnackBar(

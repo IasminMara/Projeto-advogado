@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/api_client.dart';
+import '../utils/baixar_arquivo.dart';
 import '../utils/formatadores_br.dart';
 import 'auth_screen.dart';
 
@@ -30,16 +31,25 @@ Future<void> abrirDialogoExcluirMinhaConta({
                 onPressed: enviando
                     ? null
                     : () async {
+                        await abrirDialogoAlterarSenha(context: ctx, api: api);
+                      },
+                icon: const Icon(Icons.password_outlined),
+                label: const Text('Alterar Minha Senha'),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: enviando
+                    ? null
+                    : () async {
                         try {
                           final bytes = await api.exportarMeusDadosLgpd();
-                          if (!ctx.mounted) return;
-                          ScaffoldMessenger.of(ctx).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                'Dados pessoais exportados em JSON (${bytes.length} bytes — LGPD Art. 18, V).',
-                              ),
-                            ),
+                          final msg = await salvarOuBaixarArquivo(
+                            bytes: bytes,
+                            nomeArquivo: 'meus-dados-lgpd.json',
+                            mimeType: 'application/json',
                           );
+                          if (!ctx.mounted) return;
+                          ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text(msg)));
                         } catch (e) {
                           setState(() => erro = e.toString().replaceFirst('Exception: ', ''));
                         }
@@ -236,6 +246,82 @@ Future<void> abrirDialogoEncerrarEscritorio({
         builder: (_) => AuthScreen(api: api, tentarRestaurarSessao: false),
       ),
       (_) => false,
+    );
+  }
+}
+
+/// Dialogo para o usuario autenticado (equipe ou cliente) alterar sua propria senha.
+Future<void> abrirDialogoAlterarSenha({
+  required BuildContext context,
+  required ProjetoAdvogadoApiClient api,
+}) async {
+  final atualCtrl = TextEditingController();
+  final novaCtrl = TextEditingController();
+  String? erro;
+  bool enviando = false;
+
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setState) => AlertDialog(
+        title: const Text('Alterar Minha Senha'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: atualCtrl,
+              obscureText: true,
+              decoration: const InputDecoration(labelText: 'Senha atual'),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: novaCtrl,
+              obscureText: true,
+              decoration: const InputDecoration(labelText: 'Nova senha (min. 6 caracteres)'),
+            ),
+            if (erro != null) ...[
+              const SizedBox(height: 10),
+              Text(erro!, style: TextStyle(color: Theme.of(ctx).colorScheme.error)),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: enviando ? null : () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
+          FilledButton(
+            onPressed: enviando
+                ? null
+                : () async {
+                    if (atualCtrl.text.isEmpty || novaCtrl.text.length < 6) {
+                      setState(() => erro = 'Informe a senha atual e uma nova senha com ao menos 6 caracteres.');
+                      return;
+                    }
+                    setState(() {
+                      enviando = true;
+                      erro = null;
+                    });
+                    try {
+                      await api.alterarMinhaSenha(
+                        senhaAtual: atualCtrl.text,
+                        novaSenha: novaCtrl.text,
+                      );
+                      if (ctx.mounted) Navigator.pop(ctx, true);
+                    } catch (e) {
+                      setState(() {
+                        enviando = false;
+                        erro = e.toString().replaceFirst('Exception: ', '');
+                      });
+                    }
+                  },
+            child: const Text('Salvar Nova Senha'),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  if (ok == true && context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Senha alterada com sucesso!')),
     );
   }
 }

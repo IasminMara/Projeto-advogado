@@ -198,8 +198,96 @@ class _AuthScreenState extends State<AuthScreen> {
                       : 'Primeiro acesso? Cadastrar escritorio',
                 ),
               ),
+              if (!_isRegister)
+                TextButton(
+                  onPressed: _loading ? null : _abrirRecuperacaoSenha,
+                  child: const Text('Esqueci minha senha'),
+                ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _abrirRecuperacaoSenha() async {
+    final recEmailCtrl = TextEditingController(text: _emailCtrl.text.trim());
+    final codigoCtrl = TextEditingController();
+    final novaSenhaCtrl = TextEditingController();
+    bool codigoEnviado = false;
+    String? info;
+    String? erro;
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) => AlertDialog(
+          title: const Text('Recuperar Senha'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (!codigoEnviado) ...[
+                  const Text('Informe seu e-mail para receber o codigo temporario (valido por 30 min).'),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: recEmailCtrl,
+                    keyboardType: TextInputType.emailAddress,
+                    decoration: const InputDecoration(labelText: 'E-mail cadastrado'),
+                  ),
+                ] else ...[
+                  if (info != null) Text(info!),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: codigoCtrl,
+                    decoration: const InputDecoration(labelText: 'Codigo de 8 caracteres'),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: novaSenhaCtrl,
+                    obscureText: true,
+                    decoration: const InputDecoration(labelText: 'Nova senha (min. 6 caracteres)'),
+                  ),
+                ],
+                if (erro != null) ...[
+                  const SizedBox(height: 10),
+                  Text(erro!, style: TextStyle(color: Theme.of(ctx).colorScheme.error)),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Fechar')),
+            FilledButton(
+              onPressed: () async {
+                try {
+                  if (!codigoEnviado) {
+                    final msg = await widget.api.solicitarRecuperacaoSenha(email: recEmailCtrl.text.trim());
+                    setD(() {
+                      codigoEnviado = true;
+                      info = msg;
+                      erro = null;
+                    });
+                  } else {
+                    await widget.api.redefinirSenhaComCodigo(
+                      codigo: codigoCtrl.text.trim(),
+                      novaSenha: novaSenhaCtrl.text,
+                    );
+                    if (!ctx.mounted) return;
+                    Navigator.pop(ctx);
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Senha redefinida com sucesso! Faca login com a nova senha.')),
+                      );
+                    }
+                  }
+                } catch (e) {
+                  setD(() => erro = e.toString().replaceFirst('Exception: ', ''));
+                }
+              },
+              child: Text(codigoEnviado ? 'Redefinir Senha' : 'Enviar Codigo'),
+            ),
+          ],
         ),
       ),
     );

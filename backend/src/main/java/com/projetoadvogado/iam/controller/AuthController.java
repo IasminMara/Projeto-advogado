@@ -1,14 +1,19 @@
 package com.projetoadvogado.iam.controller;
 
+import com.projetoadvogado.iam.dto.AuthDtos.AlterarSenhaRequest;
 import com.projetoadvogado.iam.dto.AuthDtos.AuthResponse;
+import com.projetoadvogado.iam.dto.AuthDtos.EsqueciSenhaRequest;
 import com.projetoadvogado.iam.dto.AuthDtos.ExcluirMinhaContaRequest;
 import com.projetoadvogado.iam.dto.AuthDtos.LoginRequest;
 import com.projetoadvogado.iam.dto.AuthDtos.MeResponse;
+import com.projetoadvogado.iam.dto.AuthDtos.MensagemResponse;
+import com.projetoadvogado.iam.dto.AuthDtos.RedefinirSenhaRequest;
 import com.projetoadvogado.iam.dto.AuthDtos.RefreshTokenRequest;
 import com.projetoadvogado.iam.dto.AuthDtos.RegisterEscritorioRequest;
 import com.projetoadvogado.iam.service.AuthService;
 import com.projetoadvogado.iam.service.MinhaContaService;
 import com.projetoadvogado.iam.service.PrivacidadeLgpdService;
+import com.projetoadvogado.iam.service.SenhaService;
 import com.projetoadvogado.shared.storage.RespostaArquivoUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -26,15 +31,18 @@ public class AuthController {
     private final AuthService authService;
     private final MinhaContaService minhaContaService;
     private final PrivacidadeLgpdService privacidadeLgpdService;
+    private final SenhaService senhaService;
 
     public AuthController(
             AuthService authService,
             MinhaContaService minhaContaService,
-            PrivacidadeLgpdService privacidadeLgpdService
+            PrivacidadeLgpdService privacidadeLgpdService,
+            SenhaService senhaService
     ) {
         this.authService = authService;
         this.minhaContaService = minhaContaService;
         this.privacidadeLgpdService = privacidadeLgpdService;
+        this.senhaService = senhaService;
     }
 
     @PostMapping("/register")
@@ -82,5 +90,26 @@ public class AuthController {
     @Operation(summary = "Solicitar autoexclusao segura da propria conta (LGPD / Google Play / App Store)")
     public void excluirMinhaConta(@Valid @RequestBody ExcluirMinhaContaRequest request) {
         minhaContaService.excluirMinhaConta(request);
+    }
+
+    @PatchMapping("/minha-senha")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Alterar a propria senha estando autenticado (equipe ou cliente)")
+    public void alterarMinhaSenha(@Valid @RequestBody AlterarSenhaRequest request) {
+        senhaService.alterarMinhaSenha(request);
+    }
+
+    @PostMapping("/esqueci-senha")
+    @Operation(summary = "Solicitar codigo temporario de recuperacao de senha (anti-enumeracao)")
+    public MensagemResponse esqueciSenha(@Valid @RequestBody EsqueciSenhaRequest request) {
+        return senhaService.solicitarRecuperacaoSenha(request);
+    }
+
+    @PostMapping("/redefinir-senha")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Redefinir senha com codigo temporario recebido (revoga sessoes ativas)")
+    public void redefinirSenha(@Valid @RequestBody RedefinirSenhaRequest request) {
+        senhaService.redefinirSenhaComCodigo(request);
     }
 }
