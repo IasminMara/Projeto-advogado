@@ -309,4 +309,87 @@ void main() {
     expect(d3['id'], 'doc-3');
     expect(uploads, 3);
   });
+
+  test('gerencia contas a receber, fornecedores e andamentos/prazos/partes de processo', () async {
+    bool recebeu = false;
+    final mockHttp = MockClient((req) async {
+      if (req.url.path == '/api/v1/financeiro/contas-receber') {
+        if (req.method == 'GET') {
+          return http.Response(jsonEncode([{'id': 'cr1', 'descricao': 'Honorarios', 'valor': 1500.0, 'status': 'PENDENTE'}]), 200);
+        }
+        if (req.method == 'POST') {
+          return http.Response(jsonEncode({'id': 'cr2', 'descricao': 'Consultoria', 'valor': 800.0, 'status': 'PENDENTE'}), 201);
+        }
+      }
+      if (req.url.path == '/api/v1/financeiro/contas-receber/cr1/receber' && req.method == 'POST') {
+        recebeu = true;
+        return http.Response(jsonEncode({'id': 'cr1', 'status': 'RECEBIDO'}), 200);
+      }
+      if (req.url.path == '/api/v1/financeiro/fornecedores') {
+        if (req.method == 'GET') {
+          return http.Response(jsonEncode([{'id': 'forn1', 'nomeRazaoSocial': 'Papelaria Central'}]), 200);
+        }
+        if (req.method == 'POST') {
+          return http.Response(jsonEncode({'id': 'forn2', 'nomeRazaoSocial': 'Cloud Hosting SA'}), 201);
+        }
+      }
+      if (req.url.path == '/api/v1/processos/p1/andamentos') {
+        return http.Response(jsonEncode({'id': 'and1', 'titulo': 'Despacho publicado'}), 201);
+      }
+      if (req.url.path == '/api/v1/processos/p1/prazos') {
+        return http.Response(jsonEncode({'id': 'prz1', 'titulo': 'Contestacao'}), 201);
+      }
+      if (req.url.path == '/api/v1/processos/p1/partes') {
+        return http.Response(jsonEncode({'id': 'prt1', 'nome': 'Empresa Re Ltda'}), 201);
+      }
+      return http.Response('[]', 200);
+    });
+
+    final api = ProjetoAdvogadoApiClient(
+      baseUrl: 'http://localhost:8080',
+      httpClient: mockHttp,
+      storage: MemoriaSessaoStorage(),
+    );
+    api.setToken('jwt-etapa20');
+
+    final crList = await api.listarContasReceber();
+    expect(crList, hasLength(1));
+    final novaCr = await api.criarContaReceber(
+      descricao: 'Consultoria',
+      valorOriginal: 800.0,
+      dataVencimento: '2026-12-30',
+      categoriaId: 'cat1',
+    );
+    expect(novaCr['id'], 'cr2');
+
+    final baixa = await api.receberContaReceber(
+      contaReceberId: 'cr1',
+      contaBancariaId: 'cb1',
+      dataRecebimento: '2026-12-18',
+      valorRecebido: 1500.0,
+    );
+    expect(recebeu, isTrue);
+    expect(baixa['status'], 'RECEBIDO');
+
+    final forns = await api.listarFornecedores();
+    expect(forns, hasLength(1));
+    final novoForn = await api.criarFornecedor(razaoSocial: 'Cloud Hosting SA');
+    expect(novoForn['id'], 'forn2');
+
+    final and = await api.registrarAndamentoProcesso(processoId: 'p1', titulo: 'Despacho publicado');
+    expect(and['id'], 'and1');
+    final prz = await api.criarPrazoProcesso(
+      processoId: 'p1',
+      tipo: 'PRAZO_FATAL',
+      titulo: 'Contestacao',
+      dataLimiteIso: '2026-12-28T18:00:00Z',
+    );
+    expect(prz['id'], 'prz1');
+    final prt = await api.adicionarParteProcesso(
+      processoId: 'p1',
+      nome: 'Empresa Re Ltda',
+      papel: 'REU',
+    );
+    expect(prt['id'], 'prt1');
+  });
 }

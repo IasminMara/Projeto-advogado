@@ -10,7 +10,11 @@ import com.projetoadvogado.contratos.dto.ContratoDtos.GerarParcelasRequest;
 import com.projetoadvogado.contratos.dto.ContratoDtos.ParcelaResponse;
 import com.projetoadvogado.contratos.repository.ContratoParcelaRepository;
 import com.projetoadvogado.contratos.repository.ContratoRepository;
+import com.projetoadvogado.financeiro.domain.CategoriaFinanceira;
+import com.projetoadvogado.financeiro.domain.ContaReceber;
 import com.projetoadvogado.financeiro.domain.Fornecedor;
+import com.projetoadvogado.financeiro.repository.CategoriaFinanceiraRepository;
+import com.projetoadvogado.financeiro.repository.ContaReceberRepository;
 import com.projetoadvogado.financeiro.repository.FornecedorRepository;
 import com.projetoadvogado.rh.domain.Funcionario;
 import com.projetoadvogado.rh.repository.FuncionarioRepository;
@@ -27,6 +31,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -39,6 +44,8 @@ public class ContratoService {
     private final ClienteRepository clienteRepository;
     private final FornecedorRepository fornecedorRepository;
     private final FuncionarioRepository funcionarioRepository;
+    private final ContaReceberRepository contaReceberRepository;
+    private final CategoriaFinanceiraRepository categoriaFinanceiraRepository;
     private final ArmazenamentoArquivos armazenamento;
 
     public ContratoService(
@@ -47,6 +54,8 @@ public class ContratoService {
             ClienteRepository clienteRepository,
             FornecedorRepository fornecedorRepository,
             FuncionarioRepository funcionarioRepository,
+            ContaReceberRepository contaReceberRepository,
+            CategoriaFinanceiraRepository categoriaFinanceiraRepository,
             ArmazenamentoArquivos armazenamento
     ) {
         this.contratoRepository = contratoRepository;
@@ -54,6 +63,8 @@ public class ContratoService {
         this.clienteRepository = clienteRepository;
         this.fornecedorRepository = fornecedorRepository;
         this.funcionarioRepository = funcionarioRepository;
+        this.contaReceberRepository = contaReceberRepository;
+        this.categoriaFinanceiraRepository = categoriaFinanceiraRepository;
         this.armazenamento = armazenamento;
     }
 
@@ -129,9 +140,42 @@ public class ContratoService {
             novas.add(p);
         }
 
-        return parcelaRepository.saveAll(novas).stream()
+        List<ContratoParcela> salvas = parcelaRepository.saveAll(novas);
+        gerarContasReceberDasParcelas(contrato, salvas);
+        return salvas.stream()
                 .map(this::toParcelaResponse)
                 .toList();
+    }
+
+    private void gerarContasReceberDasParcelas(Contrato contrato, List<ContratoParcela> parcelas) {
+        if (contrato.getTipoContrato() != Contrato.TipoContrato.HONORARIOS_CLIENTE) {
+            return;
+        }
+        List<CategoriaFinanceira> receitas =
+                categoriaFinanceiraRepository.findAllByTipoOrderByCodigoAsc(CategoriaFinanceira.Tipo.RECEITA);
+        if (receitas.isEmpty()) {
+            return;
+        }
+        CategoriaFinanceira categoriaReceita = receitas.getFirst();
+        LocalDate hoje = LocalDate.now();
+        int totalParcelas = parcelas.size();
+
+        List<ContaReceber> titulos = new ArrayList<>(totalParcelas);
+        for (ContratoParcela parcela : parcelas) {
+            ContaReceber cr = new ContaReceber();
+            cr.setCliente(contrato.getCliente());
+            cr.setContrato(contrato);
+            cr.setCategoria(categoriaReceita);
+            cr.setDescricao("Parcela " + parcela.getNumeroParcela() + "/" + totalParcelas + " - " + contrato.getTitulo());
+            cr.setNumeroDocumento(contrato.getNumeroContrato() + "-P" + parcela.getNumeroParcela());
+            cr.setValorOriginal(parcela.getValor());
+            cr.setDataEmissao(hoje);
+            cr.setDataCompetencia(parcela.getDataVencimento());
+            cr.setDataVencimento(parcela.getDataVencimento());
+            cr.setStatus(ContaReceber.Status.PENDENTE);
+            titulos.add(cr);
+        }
+        contaReceberRepository.saveAll(titulos);
     }
 
     @Transactional(readOnly = true)

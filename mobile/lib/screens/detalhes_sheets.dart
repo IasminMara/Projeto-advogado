@@ -625,13 +625,22 @@ Future<bool> abrirDetalheProcesso({
 
   List<dynamic> equipe = [];
   List<dynamic> documentos = [];
+  List<dynamic> andamentos = [];
+  List<dynamic> prazos = [];
+  List<dynamic> partes = [];
   try {
     final res = await Future.wait([
       api.listarResponsaveisProcesso(processo['id'] as String),
       api.listarDocumentosProcesso(processo['id'] as String),
+      api.listarAndamentosProcesso(processo['id'] as String),
+      api.listarPrazosDoProcesso(processo['id'] as String),
+      api.listarPartesProcesso(processo['id'] as String),
     ]);
     equipe = res[0];
     documentos = res[1];
+    andamentos = res[2];
+    prazos = res[3];
+    partes = res[4];
   } catch (_) {
     // Mantem listas vazias se indisponivel
   }
@@ -684,13 +693,189 @@ Future<bool> abrirDetalheProcesso({
                   },
                 ),
                 const SizedBox(height: 12),
-                Text('Equipe (${equipe.length}) • Documentos (${documentos.length})',
-                    style: Theme.of(ctx).textTheme.bodySmall),
+                Text(
+                  'Equipe (${equipe.length}) • Partes (${partes.length}) • Andamentos (${andamentos.length}) • Prazos (${prazos.length}) • Docs (${documentos.length})',
+                  style: Theme.of(ctx).textTheme.bodySmall,
+                ),
                 const SizedBox(height: 10),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
                   children: [
+                    ActionChip(
+                      avatar: const Icon(Icons.timeline, size: 16),
+                      label: const Text('+ Andamento'),
+                      onPressed: () async {
+                        final aTit = TextEditingController();
+                        final aDesc = TextEditingController();
+                        final ok = await showDialog<bool>(
+                          context: ctx,
+                          builder: (dCtx) => AlertDialog(
+                            title: const Text('Novo Andamento'),
+                            content: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                TextField(controller: aTit, decoration: const InputDecoration(labelText: 'Titulo')),
+                                TextField(controller: aDesc, decoration: const InputDecoration(labelText: 'Descricao')),
+                              ],
+                            ),
+                            actions: [
+                              TextButton(onPressed: () => Navigator.pop(dCtx, false), child: const Text('Cancelar')),
+                              FilledButton(
+                                onPressed: () async {
+                                  try {
+                                    await api.registrarAndamentoProcesso(
+                                      processoId: processo['id'] as String,
+                                      titulo: aTit.text.trim(),
+                                      descricao: aDesc.text.trim(),
+                                    );
+                                    if (dCtx.mounted) Navigator.pop(dCtx, true);
+                                  } catch (e) {
+                                    onError(e);
+                                  }
+                                },
+                                child: const Text('Salvar'),
+                              ),
+                            ],
+                          ),
+                        );
+                        if (ok == true) {
+                          final atualizados = await api.listarAndamentosProcesso(processo['id'] as String);
+                          setModalState(() => andamentos = atualizados);
+                        }
+                      },
+                    ),
+                    ActionChip(
+                      avatar: const Icon(Icons.event_available, size: 16),
+                      label: const Text('+ Prazo'),
+                      onPressed: () async {
+                        final pTit = TextEditingController();
+                        final pData = TextEditingController(
+                          text: DateTime.now().add(const Duration(days: 5)).toIso8601String().substring(0, 10),
+                        );
+                        var tipoPrazo = 'PRAZO_FATAL';
+                        final ok = await showDialog<bool>(
+                          context: ctx,
+                          builder: (dCtx) => StatefulBuilder(
+                            builder: (dCtx, setD) => AlertDialog(
+                              title: const Text('Novo Prazo / Audiencia'),
+                              content: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  DropdownButtonFormField<String>(
+                                    initialValue: tipoPrazo,
+                                    decoration: const InputDecoration(labelText: 'Tipo'),
+                                    items: const [
+                                      DropdownMenuItem(value: 'PRAZO_FATAL', child: Text('Prazo Fatal')),
+                                      DropdownMenuItem(value: 'AUDIENCIA', child: Text('Audiencia')),
+                                      DropdownMenuItem(value: 'PERICIA', child: Text('Pericia')),
+                                      DropdownMenuItem(value: 'TAREFA', child: Text('Tarefa')),
+                                    ],
+                                    onChanged: (v) {
+                                      if (v != null) setD(() => tipoPrazo = v);
+                                    },
+                                  ),
+                                  TextField(controller: pTit, decoration: const InputDecoration(labelText: 'Titulo')),
+                                  TextField(
+                                    controller: pData,
+                                    decoration: const InputDecoration(labelText: 'Data limite (AAAA-MM-DD)'),
+                                  ),
+                                ],
+                              ),
+                              actions: [
+                                TextButton(onPressed: () => Navigator.pop(dCtx, false), child: const Text('Cancelar')),
+                                FilledButton(
+                                  onPressed: () async {
+                                    try {
+                                      await api.criarPrazoProcesso(
+                                        processoId: processo['id'] as String,
+                                        tipo: tipoPrazo,
+                                        titulo: pTit.text.trim(),
+                                        dataLimiteIso: '${pData.text.trim()}T18:00:00Z',
+                                      );
+                                      if (dCtx.mounted) Navigator.pop(dCtx, true);
+                                    } catch (e) {
+                                      onError(e);
+                                    }
+                                  },
+                                  child: const Text('Salvar'),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                        if (ok == true) {
+                          final atualizados = await api.listarPrazosDoProcesso(processo['id'] as String);
+                          setModalState(() => prazos = atualizados);
+                        }
+                      },
+                    ),
+                    ActionChip(
+                      avatar: const Icon(Icons.people_outline, size: 16),
+                      label: const Text('+ Parte'),
+                      onPressed: () async {
+                        final ptNome = TextEditingController();
+                        final ptAdv = TextEditingController();
+                        final ptOab = TextEditingController();
+                        var papel = 'REU';
+                        final ok = await showDialog<bool>(
+                          context: ctx,
+                          builder: (dCtx) => StatefulBuilder(
+                            builder: (dCtx, setD) => AlertDialog(
+                              title: const Text('Nova Parte do Processo'),
+                              content: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  TextField(controller: ptNome, decoration: const InputDecoration(labelText: 'Nome')),
+                                  DropdownButtonFormField<String>(
+                                    initialValue: papel,
+                                    decoration: const InputDecoration(labelText: 'Papel'),
+                                    items: const [
+                                      DropdownMenuItem(value: 'AUTOR', child: Text('Autor')),
+                                      DropdownMenuItem(value: 'REU', child: Text('Reu')),
+                                      DropdownMenuItem(value: 'TERCEIRO', child: Text('Terceiro')),
+                                      DropdownMenuItem(value: 'TESTEMUNHA', child: Text('Testemunha')),
+                                    ],
+                                    onChanged: (v) {
+                                      if (v != null) setD(() => papel = v);
+                                    },
+                                  ),
+                                  TextField(
+                                    controller: ptAdv,
+                                    decoration: const InputDecoration(labelText: 'Advogado contrario (opcional)'),
+                                  ),
+                                  TextField(controller: ptOab, decoration: const InputDecoration(labelText: 'OAB (opcional)')),
+                                ],
+                              ),
+                              actions: [
+                                TextButton(onPressed: () => Navigator.pop(dCtx, false), child: const Text('Cancelar')),
+                                FilledButton(
+                                  onPressed: () async {
+                                    try {
+                                      await api.adicionarParteProcesso(
+                                        processoId: processo['id'] as String,
+                                        nome: ptNome.text.trim(),
+                                        papel: papel,
+                                        advogadoNome: ptAdv.text.trim(),
+                                        advogadoOab: ptOab.text.trim(),
+                                      );
+                                      if (dCtx.mounted) Navigator.pop(dCtx, true);
+                                    } catch (e) {
+                                      onError(e);
+                                    }
+                                  },
+                                  child: const Text('Salvar'),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                        if (ok == true) {
+                          final atualizados = await api.listarPartesProcesso(processo['id'] as String);
+                          setModalState(() => partes = atualizados);
+                        }
+                      },
+                    ),
                     OutlinedButton.icon(
                       onPressed: () async {
                         try {

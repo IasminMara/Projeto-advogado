@@ -453,6 +453,61 @@ class ProjetoAdvogadoApiClient {
 
   Future<void> removerContaPagar(String id) async => _delete('/api/v1/financeiro/contas-pagar/$id');
 
+  // --- Financeiro: Contas a Receber e Fornecedores ---
+
+  Future<List<dynamic>> listarContasReceber() async => _getList('/api/v1/financeiro/contas-receber');
+
+  Future<Map<String, dynamic>> criarContaReceber({
+    required String categoriaId,
+    required String descricao,
+    required double valorOriginal,
+    required String dataVencimento,
+    String? clienteId,
+    String? formaPagamento,
+  }) async {
+    return _post('/api/v1/financeiro/contas-receber', {
+      'categoriaId': categoriaId,
+      'descricao': descricao,
+      'valorOriginal': valorOriginal,
+      'dataVencimento': dataVencimento,
+      if (clienteId != null && clienteId.isNotEmpty) 'clienteId': clienteId,
+      if (formaPagamento != null && formaPagamento.isNotEmpty) 'formaPagamento': formaPagamento,
+    });
+  }
+
+  Future<Map<String, dynamic>> receberContaReceber({
+    required String contaReceberId,
+    required String contaBancariaId,
+    required String dataRecebimento,
+    required double valorRecebido,
+    String formaPagamento = 'PIX',
+  }) async {
+    return _post('/api/v1/financeiro/contas-receber/$contaReceberId/receber', {
+      'contaBancariaId': contaBancariaId,
+      'dataRecebimento': dataRecebimento,
+      'valorRecebido': valorRecebido,
+      'formaPagamento': formaPagamento,
+    });
+  }
+
+  Future<void> removerContaReceber(String id) async => _delete('/api/v1/financeiro/contas-receber/$id');
+
+  Future<List<dynamic>> listarFornecedores() async => _getList('/api/v1/financeiro/fornecedores');
+
+  Future<Map<String, dynamic>> criarFornecedor({
+    required String razaoSocial,
+    String? cpfCnpj,
+    String? email,
+    String? telefone,
+  }) async {
+    return _post('/api/v1/financeiro/fornecedores', {
+      'razaoSocial': razaoSocial,
+      if (cpfCnpj != null && cpfCnpj.isNotEmpty) 'cpfCnpj': cpfCnpj,
+      if (email != null && email.isNotEmpty) 'email': email,
+      if (telefone != null && telefone.isNotEmpty) 'telefone': telefone,
+    });
+  }
+
   // --- Processos Juridicos, Equipe, Documentos & Prazos ---
   Future<List<dynamic>> listarProcessos() async => _getList('/api/v1/processos');
   Future<List<dynamic>> listarPrazosPendentes() async => _getList('/api/v1/processos/prazos?status=PENDENTE');
@@ -510,6 +565,56 @@ class ProjetoAdvogadoApiClient {
 
   Future<List<dynamic>> listarDocumentosProcesso(String processoId) async =>
       _getList('/api/v1/processos/$processoId/documentos');
+
+  Future<List<dynamic>> listarAndamentosProcesso(String processoId) async =>
+      _getList('/api/v1/processos/$processoId/andamentos');
+
+  Future<Map<String, dynamic>> registrarAndamentoProcesso({
+    required String processoId,
+    required String titulo,
+    String? descricao,
+  }) async {
+    return _post('/api/v1/processos/$processoId/andamentos', {
+      'titulo': titulo,
+      if (descricao != null && descricao.isNotEmpty) 'descricao': descricao,
+    });
+  }
+
+  Future<List<dynamic>> listarPrazosDoProcesso(String processoId) async =>
+      _getList('/api/v1/processos/$processoId/prazos');
+
+  Future<Map<String, dynamic>> criarPrazoProcesso({
+    required String processoId,
+    required String tipo,
+    required String titulo,
+    required String dataLimiteIso,
+    String prioridade = 'MEDIA',
+  }) async {
+    return _post('/api/v1/processos/$processoId/prazos', {
+      'tipo': tipo,
+      'titulo': titulo,
+      'dataLimite': dataLimiteIso,
+      'prioridade': prioridade,
+    });
+  }
+
+  Future<List<dynamic>> listarPartesProcesso(String processoId) async =>
+      _getList('/api/v1/processos/$processoId/partes');
+
+  Future<Map<String, dynamic>> adicionarParteProcesso({
+    required String processoId,
+    required String nome,
+    required String papel,
+    String? advogadoNome,
+    String? advogadoOab,
+  }) async {
+    return _post('/api/v1/processos/$processoId/partes', {
+      'nome': nome,
+      'papel': papel,
+      if (advogadoNome != null && advogadoNome.isNotEmpty) 'advogadoNome': advogadoNome,
+      if (advogadoOab != null && advogadoOab.isNotEmpty) 'advogadoOab': advogadoOab,
+    });
+  }
 
   // --- Tarefas ---
   Future<List<dynamic>> listarTarefas() async => _getList('/api/v1/tarefas');

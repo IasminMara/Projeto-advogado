@@ -19,6 +19,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _tabIndex = 0;
+  String _financeiroSubTab = 'PAGAR';
   String _juridicoSubTab = 'PROCESSOS';
   final _buscaCtrl = TextEditingController();
   String _termoBusca = '';
@@ -30,7 +31,10 @@ class _HomeScreenState extends State<HomeScreen> {
   List<dynamic> _contratos = [];
   List<dynamic> _contasBancarias = [];
   List<dynamic> _categoriasDespesa = [];
+  List<dynamic> _categoriasReceita = [];
   List<dynamic> _contasPagar = [];
+  List<dynamic> _contasReceber = [];
+  List<dynamic> _fornecedores = [];
   Map<String, dynamic>? _fluxoCaixa;
   List<dynamic> _processos = [];
   List<dynamic> _prazosPendentes = [];
@@ -66,7 +70,10 @@ class _HomeScreenState extends State<HomeScreen> {
         widget.api.listarContratos(),
         widget.api.listarContasBancarias(),
         widget.api.listarCategorias(tipo: 'DESPESA'),
+        widget.api.listarCategorias(tipo: 'RECEITA'),
         widget.api.listarContasPagar(),
+        widget.api.listarContasReceber(),
+        widget.api.listarFornecedores(),
         widget.api.obterFluxoCaixa(),
         widget.api.listarProcessos(),
         widget.api.listarPrazosPendentes(),
@@ -82,12 +89,15 @@ class _HomeScreenState extends State<HomeScreen> {
         _contratos = results[4] as List<dynamic>;
         _contasBancarias = results[5] as List<dynamic>;
         _categoriasDespesa = results[6] as List<dynamic>;
-        _contasPagar = results[7] as List<dynamic>;
-        _fluxoCaixa = results[8] as Map<String, dynamic>;
-        _processos = results[9] as List<dynamic>;
-        _prazosPendentes = results[10] as List<dynamic>;
-        _tarefas = results[11] as List<dynamic>;
-        _notificacoes = results[12] as List<dynamic>;
+        _categoriasReceita = results[7] as List<dynamic>;
+        _contasPagar = results[8] as List<dynamic>;
+        _contasReceber = results[9] as List<dynamic>;
+        _fornecedores = results[10] as List<dynamic>;
+        _fluxoCaixa = results[11] as Map<String, dynamic>;
+        _processos = results[12] as List<dynamic>;
+        _prazosPendentes = results[13] as List<dynamic>;
+        _tarefas = results[14] as List<dynamic>;
+        _notificacoes = results[15] as List<dynamic>;
       });
     } catch (e) {
       if (mounted) {
@@ -755,9 +765,16 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildFinanceiroTab() {
     final fc = _fluxoCaixa;
-    final filtradas = _contasPagar
+    final pagarFiltradas = _contasPagar
         .where((cp) => _combinaBusca([cp['descricao'], cp['categoriaNome'], cp['status'], cp['formaPagamento']]))
         .toList();
+    final receberFiltradas = _contasReceber
+        .where((cr) => _combinaBusca([cr['descricao'], cr['clienteNome'], cr['categoriaNome'], cr['status']]))
+        .toList();
+    final fornFiltrados = _fornecedores
+        .where((f) => _combinaBusca([f['razaoSocial'], f['cpfCnpj'], f['email']]))
+        .toList();
+
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -785,39 +802,211 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
         const SizedBox(height: 12),
-        _buildBarraBusca('Buscar conta por descricao, categoria ou PIX/Boleto...'),
-        Text('Contas a Pagar (${filtradas.length}) — toque para detalhar/pagar',
-            style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 8),
-        if (filtradas.isEmpty)
-          const Card(child: Padding(padding: EdgeInsets.all(16), child: Text('Nenhuma conta a pagar encontrada.')))
-        else
-          ...filtradas.map((cp) {
-            final pendente = cp['status'] == 'PENDENTE' || cp['status'] == 'PARCIAL';
-            final forma = cp['formaPagamento'] != null ? ' • ${cp['formaPagamento']}' : '';
-            return Card(
-              child: ListTile(
-                leading: Icon(pendente ? Icons.pending_actions : Icons.check_circle),
-                title: Text('${cp['descricao'] ?? ''}'),
-                subtitle: Text(
-                  '${cp['categoriaNome']} • Venc: ${cp['dataVencimento']} • ${FormatadoresBr.moeda(cp['valorOriginal'])}$forma',
+        SegmentedButton<String>(
+          segments: [
+            ButtonSegment(value: 'PAGAR', label: Text('A Pagar (${_contasPagar.length})')),
+            ButtonSegment(value: 'RECEBER', label: Text('A Receber (${_contasReceber.length})')),
+            ButtonSegment(value: 'FORNECEDORES', label: Text('Fornecedores (${_fornecedores.length})')),
+          ],
+          selected: {_financeiroSubTab},
+          onSelectionChanged: (s) => setState(() => _financeiroSubTab = s.first),
+        ),
+        const SizedBox(height: 12),
+        _buildBarraBusca('Buscar por descricao, cliente, fornecedor ou status...'),
+        if (_financeiroSubTab == 'PAGAR') ...[
+          Text('Contas a Pagar (${pagarFiltradas.length}) — toque para detalhar/pagar',
+              style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 8),
+          if (pagarFiltradas.isEmpty)
+            const Card(child: Padding(padding: EdgeInsets.all(16), child: Text('Nenhuma conta a pagar encontrada.')))
+          else
+            ...pagarFiltradas.map((cp) {
+              final pendente = cp['status'] == 'PENDENTE' || cp['status'] == 'PARCIAL';
+              final forma = cp['formaPagamento'] != null ? ' • ${cp['formaPagamento']}' : '';
+              return Card(
+                child: ListTile(
+                  leading: Icon(pendente ? Icons.pending_actions : Icons.check_circle),
+                  title: Text('${cp['descricao'] ?? ''}'),
+                  subtitle: Text(
+                    '${cp['categoriaNome']} • Venc: ${cp['dataVencimento']} • ${FormatadoresBr.moeda(cp['valorOriginal'])}$forma',
+                  ),
+                  trailing: Chip(label: Text('${cp['status']}')),
+                  onTap: () async {
+                    final ok = await abrirDetalheContaPagar(
+                      context: context,
+                      api: widget.api,
+                      conta: cp as Map<String, dynamic>,
+                      contasBancarias: _contasBancarias,
+                      onError: _mostrarErro,
+                    );
+                    if (ok) await _carregarDados();
+                  },
                 ),
-                trailing: Chip(label: Text('${cp['status']}')),
-                onTap: () async {
-                  final ok = await abrirDetalheContaPagar(
-                    context: context,
-                    api: widget.api,
-                    conta: cp as Map<String, dynamic>,
-                    contasBancarias: _contasBancarias,
-                    onError: _mostrarErro,
-                  );
-                  if (ok) await _carregarDados();
-                },
-              ),
-            );
-          }),
+              );
+            }),
+        ] else if (_financeiroSubTab == 'RECEBER') ...[
+          Text('Contas a Receber (${receberFiltradas.length})', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 8),
+          if (receberFiltradas.isEmpty)
+            const Card(child: Padding(padding: EdgeInsets.all(16), child: Text('Nenhuma conta a receber encontrada.')))
+          else
+            ...receberFiltradas.map((cr) {
+              final pendente = cr['status'] == 'PENDENTE' || cr['status'] == 'PARCIAL';
+              return Card(
+                child: ListTile(
+                  leading: Icon(pendente ? Icons.trending_up : Icons.check_circle, color: Colors.green),
+                  title: Text('${cr['descricao'] ?? ''}'),
+                  subtitle: Text(
+                    '${cr['clienteNome'] ?? cr['categoriaNome'] ?? ''} • Venc: ${cr['dataVencimento']} • ${FormatadoresBr.moeda(cr['valorOriginal'])}',
+                  ),
+                  trailing: pendente && _contasBancarias.isNotEmpty
+                      ? FilledButton.tonal(
+                          onPressed: () async {
+                            try {
+                              await widget.api.receberContaReceber(
+                                contaReceberId: cr['id'] as String,
+                                contaBancariaId: _contasBancarias.first['id'] as String,
+                                dataRecebimento: DateTime.now().toIso8601String().substring(0, 10),
+                                valorRecebido: ((cr['saldoEmAberto'] ?? cr['valorOriginal']) as num).toDouble(),
+                              );
+                              await _carregarDados();
+                            } catch (e) {
+                              _mostrarErro(e);
+                            }
+                          },
+                          child: const Text('Receber'),
+                        )
+                      : Chip(label: Text('${cr['status']}')),
+                ),
+              );
+            }),
+        ] else ...[
+          Text('Fornecedores (${fornFiltrados.length})', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 8),
+          if (fornFiltrados.isEmpty)
+            const Card(child: Padding(padding: EdgeInsets.all(16), child: Text('Nenhum fornecedor cadastrado.')))
+          else
+            ...fornFiltrados.map((f) => Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.store_outlined),
+                    title: Text('${f['razaoSocial'] ?? ''}'),
+                    subtitle: Text(
+                      '${f['cpfCnpj'] != null ? FormatadoresBr.cpfOuCnpj('${f['cpfCnpj']}') : 'Sem doc'} • ${f['email'] ?? ''}',
+                    ),
+                  ),
+                )),
+        ],
       ],
     );
+  }
+
+  Future<void> _abrirDialogNovaContaReceber() async {
+    if (_categoriasReceita.isEmpty) {
+      _mostrarErro('Cadastre ao menos uma categoria de RECEITA primeiro.');
+      return;
+    }
+    final descCtrl = TextEditingController();
+    final valCtrl = TextEditingController(text: '1500,00');
+    final vencCtrl = TextEditingController(text: DateTime.now().toIso8601String().substring(0, 10));
+    String catId = _categoriasReceita.first['id'] as String;
+    String? cliId = _clientes.isNotEmpty ? _clientes.first['id'] as String : null;
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) => AlertDialog(
+          title: const Text('Nova Conta a Receber'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(controller: descCtrl, decoration: const InputDecoration(labelText: 'Descricao')),
+                TextField(
+                  controller: valCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(labelText: 'Valor (R\$)'),
+                ),
+                TextField(controller: vencCtrl, decoration: const InputDecoration(labelText: 'Vencimento (AAAA-MM-DD)')),
+                if (_clientes.isNotEmpty)
+                  DropdownButtonFormField<String>(
+                    initialValue: cliId,
+                    decoration: const InputDecoration(labelText: 'Cliente'),
+                    items: _clientes
+                        .map((c) => DropdownMenuItem(value: c['id'] as String, child: Text('${c['nomeRazaoSocial']}')))
+                        .toList(),
+                    onChanged: (v) => setD(() => cliId = v),
+                  ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
+            FilledButton(
+              onPressed: () async {
+                try {
+                  await widget.api.criarContaReceber(
+                    categoriaId: catId,
+                    descricao: descCtrl.text.trim(),
+                    valorOriginal: FormatadoresBr.parseMoeda(valCtrl.text),
+                    dataVencimento: vencCtrl.text.trim(),
+                    clienteId: cliId,
+                  );
+                  if (ctx.mounted) Navigator.pop(ctx, true);
+                } catch (e) {
+                  _mostrarErro(e);
+                }
+              },
+              child: const Text('Salvar'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (ok == true) await _carregarDados();
+  }
+
+  Future<void> _abrirDialogNovoFornecedor() async {
+    final razaoCtrl = TextEditingController();
+    final docCtrl = TextEditingController();
+    final emailCtrl = TextEditingController();
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Novo Fornecedor'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(controller: razaoCtrl, decoration: const InputDecoration(labelText: 'Razao Social / Nome')),
+            TextField(
+              controller: docCtrl,
+              inputFormatters: [CpfCnpjInputFormatter()],
+              decoration: const InputDecoration(labelText: 'CPF ou CNPJ (opcional)'),
+            ),
+            TextField(controller: emailCtrl, decoration: const InputDecoration(labelText: 'E-mail (opcional)')),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
+          FilledButton(
+            onPressed: () async {
+              try {
+                await widget.api.criarFornecedor(
+                  razaoSocial: razaoCtrl.text.trim(),
+                  cpfCnpj: FormatadoresBr.apenasDigitos(docCtrl.text),
+                  email: emailCtrl.text.trim(),
+                );
+                if (ctx.mounted) Navigator.pop(ctx, true);
+              } catch (e) {
+                _mostrarErro(e);
+              }
+            },
+            child: const Text('Salvar'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) await _carregarDados();
   }
 
   Widget _buildJuridicoTab() {
@@ -935,7 +1124,13 @@ class _HomeScreenState extends State<HomeScreen> {
     final naoLidas = _notificacoes.where((n) => n['lida'] != true).length;
 
     final isTarefaFab = _tabIndex == 4 && _juridicoSubTab == 'TAREFAS';
-    final fabLabels = ['Funcionario', 'Cliente', 'Contrato', 'Conta', isTarefaFab ? 'Tarefa' : 'Processo'];
+    final finFabLabel = _financeiroSubTab == 'RECEBER'
+        ? 'Receber'
+        : (_financeiroSubTab == 'FORNECEDORES' ? 'Fornecedor' : 'Conta');
+    final finFabAction = _financeiroSubTab == 'RECEBER'
+        ? _abrirDialogNovaContaReceber
+        : (_financeiroSubTab == 'FORNECEDORES' ? _abrirDialogNovoFornecedor : _abrirDialogNovaContaPagar);
+    final fabLabels = ['Funcionario', 'Cliente', 'Contrato', finFabLabel, isTarefaFab ? 'Tarefa' : 'Processo'];
     final fabIcons = [
       Icons.person_add,
       Icons.group_add,
@@ -947,7 +1142,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _abrirDialogNovoFuncionario,
       _abrirDialogNovoCliente,
       _abrirDialogNovoContrato,
-      _abrirDialogNovaContaPagar,
+      finFabAction,
       isTarefaFab ? _abrirDialogNovaTarefa : _abrirDialogNovoProcesso,
     ];
 

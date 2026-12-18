@@ -103,6 +103,31 @@ void main() {
             ]),
             200,
           );
+        case '/api/v1/financeiro/contas-receber':
+          return http.Response(
+            jsonEncode([
+              {
+                'id': 'cr1',
+                'descricao': 'Honorarios Parcela 1/3',
+                'valorOriginal': 1500.0,
+                'dataVencimento': '2026-12-25',
+                'status': 'PENDENTE',
+              },
+            ]),
+            200,
+          );
+        case '/api/v1/financeiro/fornecedores':
+          return http.Response(
+            jsonEncode([
+              {
+                'id': 'forn1',
+                'razaoSocial': 'Papelaria Juridica Ltda',
+                'cpfCnpj': '11222333000181',
+                'email': 'contato@papelaria.com',
+              },
+            ]),
+            200,
+          );
         default:
           return http.Response('[]', 200);
       }
@@ -153,6 +178,17 @@ void main() {
     await tester.tap(find.text('Tarefas (1)'));
     await tester.pumpAndSettle();
     expect(find.text('Protocolar peticao inicial'), findsOneWidget);
+
+    // Navega para aba Financeiro -> A Receber -> Fornecedores
+    await tester.tap(find.text('Financeiro'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('A Receber (1)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Honorarios Parcela 1/3'), findsOneWidget);
+    expect(find.textContaining('R\$ 1.500,00'), findsOneWidget);
+    await tester.tap(find.text('Fornecedores (1)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Papelaria Juridica Ltda'), findsOneWidget);
   });
 
   testWidgets('Login de Cliente abre PortalClienteScreen com processos, detalhes/download e contratos',
