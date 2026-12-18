@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../services/api_client.dart';
 import '../utils/baixar_arquivo.dart';
 import '../utils/formatadores_br.dart';
+import '../utils/modal_responsivo.dart';
 
 Future<bool> _confirmarExclusao(BuildContext context, String titulo, String mensagem) async {
   final ok = await showDialog<bool>(
@@ -53,10 +54,8 @@ Future<bool> abrirDetalheCliente({
   }
   if (!context.mounted) return false;
 
-  final alterado = await showModalBottomSheet<bool>(
+  final alterado = await abrirModalCentralizado<bool>(
     context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setModalState) => SafeArea(
         child: Padding(
@@ -369,10 +368,8 @@ Future<bool> abrirDetalheContrato({
   final valorCtrl = TextEditingController(text: '${contrato['valorTotal'] ?? 0}');
   var status = (contrato['status'] as String?) ?? 'ATIVO';
 
-  final alterado = await showModalBottomSheet<bool>(
+  final alterado = await abrirModalCentralizado<bool>(
     context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setModalState) => SafeArea(
         child: Padding(
@@ -495,10 +492,8 @@ Future<bool> abrirDetalheContaPagar({
   var formaPagamento = (conta['formaPagamento'] as String?) ?? 'PIX';
   final pendente = conta['status'] == 'PENDENTE' || conta['status'] == 'PARCIAL';
 
-  final alterado = await showModalBottomSheet<bool>(
+  final alterado = await abrirModalCentralizado<bool>(
     context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setModalState) => SafeArea(
         child: Padding(
@@ -646,10 +641,8 @@ Future<bool> abrirDetalheProcesso({
   }
   if (!context.mounted) return false;
 
-  final alterado = await showModalBottomSheet<bool>(
+  final alterado = await abrirModalCentralizado<bool>(
     context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setModalState) => SafeArea(
         child: Padding(

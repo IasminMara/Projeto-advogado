@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../services/api_client.dart';
 import '../utils/baixar_arquivo.dart';
 import '../utils/formatadores_br.dart';
+import '../utils/modal_responsivo.dart';
 import 'auth_screen.dart';
 import 'minha_conta_dialog.dart';
 
@@ -78,18 +79,12 @@ class _PortalClienteScreenState extends State<PortalClienteScreen> {
       final prazos = (detalhe['prazos'] as List<dynamic>?) ?? [];
       final documentos = (detalhe['documentos'] as List<dynamic>?) ?? [];
 
-      await showModalBottomSheet<void>(
+      await abrirModalCentralizado<void>(
         context: context,
-        isScrollControlled: true,
-        showDragHandle: true,
-        builder: (ctx) => DraggableScrollableSheet(
-          expand: false,
-          initialChildSize: 0.78,
-          maxChildSize: 0.95,
-          builder: (ctx, scrollCtrl) => ListView(
-            controller: scrollCtrl,
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-            children: [
+        builder: (ctx) => ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          children: [
               Text(
                 '${detalhe['titulo'] ?? ''}',
                 style: Theme.of(ctx).textTheme.titleLarge,
@@ -210,7 +205,6 @@ class _PortalClienteScreenState extends State<PortalClienteScreen> {
                   );
                 }),
             ],
-          ),
         ),
       );
     } catch (e) {
