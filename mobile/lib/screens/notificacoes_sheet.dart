@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/api_client.dart';
+import '../utils/modal_responsivo.dart';
 
 /// Modal bottom sheet para visualizar, marcar como lida e remover notificacoes do usuario.
 Future<void> abrirCentralNotificacoes({
@@ -10,10 +11,9 @@ Future<void> abrirCentralNotificacoes({
 }) async {
   var lista = List<dynamic>.from(notificacoesIniciais);
 
-  await showModalBottomSheet<void>(
+  await abrirModalCentralizado<void>(
     context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
+    maxWidth: 540,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setModalState) {
         Future<void> recarregar() async {
