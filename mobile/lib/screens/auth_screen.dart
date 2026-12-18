@@ -16,6 +16,7 @@ class AuthScreen extends StatefulWidget {
 
 class _AuthScreenState extends State<AuthScreen> {
   bool _isRegister = false;
+  bool _aceitouTermos = false;
   bool _loading = false;
   bool _restaurando = false;
   String? _error;
@@ -68,6 +69,10 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Future<void> _submit() async {
+    if (_isRegister && !_aceitouTermos) {
+      setState(() => _error = 'Aceite os Termos de Uso e a Politica de Privacidade (LGPD) para cadastrar o escritorio.');
+      return;
+    }
     setState(() {
       _loading = true;
       _error = null;
@@ -169,6 +174,19 @@ class _AuthScreenState extends State<AuthScreen> {
                 obscureText: true,
                 decoration: const InputDecoration(labelText: 'Senha'),
               ),
+              if (_isRegister) ...[
+                const SizedBox(height: 8),
+                CheckboxListTile(
+                  value: _aceitouTermos,
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: const Text(
+                    'Li e aceito os Termos de Uso e a Politica de Privacidade (LGPD)',
+                    style: TextStyle(fontSize: 13),
+                  ),
+                  onChanged: _loading ? null : (v) => setState(() => _aceitouTermos = v == true),
+                ),
+              ],
               if (_error != null) ...[
                 const SizedBox(height: 14),
                 Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
@@ -203,6 +221,11 @@ class _AuthScreenState extends State<AuthScreen> {
                   onPressed: _loading ? null : _abrirRecuperacaoSenha,
                   child: const Text('Esqueci minha senha'),
                 ),
+              TextButton.icon(
+                onPressed: _loading ? null : _abrirTermosEPrivacidade,
+                icon: const Icon(Icons.privacy_tip_outlined, size: 18),
+                label: const Text('Termos de Uso e Politica de Privacidade (LGPD)'),
+              ),
             ],
           ),
         ),
@@ -289,6 +312,55 @@ class _AuthScreenState extends State<AuthScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Future<void> _abrirTermosEPrivacidade() async {
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Termos de Uso e Privacidade (LGPD)'),
+        content: const SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('1. Isolamento Multi-Tenant e Sigilo Profissional', style: TextStyle(fontWeight: FontWeight.bold)),
+              SizedBox(height: 4),
+              Text(
+                'Cada escritorio opera em ambiente logicamente isolado (tenant unico), preservando o sigilo '
+                'advocaticio de processos, contratos, clientes e documentos.',
+              ),
+              SizedBox(height: 10),
+              Text('2. Direitos do Titular (LGPD — Lei 13.709/2018)', style: TextStyle(fontWeight: FontWeight.bold)),
+              SizedBox(height: 4),
+              Text(
+                'Voce pode a qualquer momento exportar seus dados em formato JSON (Art. 18, V) ou solicitar a '
+                'exclusao da sua conta diretamente pelo aplicativo (requisito LGPD, Google Play e App Store). '
+                'Registros fiscais e de auditoria sao preservados apenas pelo prazo legal (Art. 16).',
+              ),
+              SizedBox(height: 10),
+              Text('3. Seguranca e Auditoria', style: TextStyle(fontWeight: FontWeight.bold)),
+              SizedBox(height: 4),
+              Text(
+                'Senhas sao armazenadas com hash criptografico BCrypt, tokens de sessao possuem rotacao com '
+                'SHA-256, ha protecao contra forca bruta e trilha de auditoria com registro de autoria e IP.',
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Fechar')),
+          if (_isRegister)
+            FilledButton(
+              onPressed: () {
+                setState(() => _aceitouTermos = true);
+                Navigator.pop(ctx);
+              },
+              child: const Text('Li e Aceito'),
+            ),
+        ],
       ),
     );
   }

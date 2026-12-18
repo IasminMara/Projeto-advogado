@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:projetoadvogado_mobile/main.dart';
+import 'package:projetoadvogado_mobile/screens/admin_screen.dart';
 import 'package:projetoadvogado_mobile/screens/dashboard_screen.dart';
 import 'package:projetoadvogado_mobile/screens/home_screen.dart';
 import 'package:projetoadvogado_mobile/services/api_client.dart';
@@ -25,6 +26,24 @@ void main() {
 
     await tester.enterText(find.widgetWithText(TextField, 'CNPJ (00.000.000/0001-00)'), '11222333000181');
     expect(find.text('11.222.333/0001-81'), findsOneWidget);
+
+    // Exige aceite dos Termos LGPD antes de cadastrar e abre modal de Termos
+    await tester.scrollUntilVisible(
+      find.text('Criar Escritorio e Entrar'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Criar Escritorio e Entrar'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Aceite os Termos de Uso'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Termos de Uso e Politica de Privacidade (LGPD)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Termos de Uso e Politica de Privacidade (LGPD)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Termos de Uso e Privacidade (LGPD)'), findsOneWidget);
+    await tester.tap(find.text('Li e Aceito'));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('HomeScreen exibe notificacoes, mascaras BR, busca e abas de Clientes e Juridico/Tarefas',
@@ -384,5 +403,96 @@ void main() {
     await tester.tap(find.byTooltip('Exportar Fluxo de Caixa (PDF)'));
     await tester.pumpAndSettle();
     expect(find.textContaining('PDF de Fluxo de Caixa gerado com sucesso'), findsOneWidget);
+  });
+
+  testWidgets('AdminScreen exibe Usuarios/RBAC, executa Folha RH e mostra trilha de Auditoria LGPD',
+      (tester) async {
+    final mockHttp = MockClient((req) async {
+      switch (req.url.path) {
+        case '/api/v1/usuarios':
+          return http.Response(
+            jsonEncode([
+              {
+                'id': 'u1',
+                'nome': 'Dra. Iasmin',
+                'email': 'iasmin@adv.com',
+                'ativo': true,
+                'grupos': ['Socio Administrador'],
+              },
+            ]),
+            200,
+          );
+        case '/api/v1/grupos':
+          return http.Response(
+            jsonEncode([
+              {
+                'id': 'g1',
+                'nome': 'Socio Administrador',
+                'descricao': 'Acesso total',
+                'sistemaPadrao': true,
+                'ativo': true,
+                'permissoes': ['USUARIO:LER', 'AUDITORIA:LER'],
+              },
+            ]),
+            200,
+          );
+        case '/api/v1/permissoes':
+          return http.Response(jsonEncode([{'id': 'p1', 'codigo': 'USUARIO:LER', 'descricao': 'Ler usuarios'}]), 200);
+        case '/api/v1/auditoria':
+          return http.Response(
+            jsonEncode([
+              {
+                'id': 'aud1',
+                'acao': 'ALTERAR_SENHA',
+                'entidade': 'USUARIO',
+                'ipCriacao': '192.168.0.10',
+                'criadoEm': '2026-12-18T10:00:00Z',
+              },
+            ]),
+            200,
+          );
+        case '/api/v1/rh/folha/gerar-contas-pagar':
+          return http.Response(
+            jsonEncode({
+              'competencia': '2026-12-01',
+              'contasGeradas': 3,
+              'ignoradasJaExistentes': 0,
+              'valorTotalGerado': 8500.0,
+            }),
+            201,
+          );
+        default:
+          return http.Response('[]', 200);
+      }
+    });
+
+    final api = ProjetoAdvogadoApiClient(
+      baseUrl: 'http://localhost:8080',
+      httpClient: mockHttp,
+      storage: MemoriaSessaoStorage(),
+    );
+    api.setToken('jwt-admin');
+
+    await tester.pumpWidget(MaterialApp(home: AdminScreen(api: api)));
+    await tester.pumpAndSettle();
+
+    // Aba 1: Usuarios & RBAC
+    expect(find.text('Painel Admin & LGPD'), findsOneWidget);
+    expect(find.text('Dra. Iasmin'), findsOneWidget);
+    expect(find.text('Socio Administrador'), findsOneWidget);
+
+    // Aba 2: Folha RH
+    await tester.tap(find.text('Folha RH'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Gerar Contas a Pagar da Folha'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Contas geradas: 3'), findsOneWidget);
+    expect(find.textContaining('R\$ 8.500,00'), findsOneWidget);
+
+    // Aba 3: Auditoria LGPD
+    await tester.tap(find.text('Auditoria LGPD'));
+    await tester.pumpAndSettle();
+    expect(find.text('ALTERAR_SENHA — USUARIO'), findsOneWidget);
+    expect(find.textContaining('IP: 192.168.0.10'), findsOneWidget);
   });
 }

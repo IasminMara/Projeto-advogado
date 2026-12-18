@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/api_client.dart';
 import '../utils/formatadores_br.dart';
+import 'admin_screen.dart';
 import 'auth_screen.dart';
 import 'dashboard_screen.dart';
 import 'detalhes_sheets.dart';
@@ -608,7 +609,7 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       final now = DateTime.now();
       final comp = '${now.year}-${now.month.toString().padLeft(2, '0')}-01';
-      final res = await widget.api.gerarFolhaContasPagar(comp);
+      final res = await widget.api.gerarFolhaContasPagar(competencia: comp);
       await _carregarDados();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -1121,6 +1122,8 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final escritorio = (widget.session['escritorio'] as Map<String, dynamic>?) ?? const {};
+    final gruposSessao = (widget.session['grupos'] as List<dynamic>?) ?? const [];
+    final isAdmin = gruposSessao.any((g) => '$g'.toLowerCase() == 'socio administrador');
     final naoLidas = _notificacoes.where((n) => n['lida'] != true).length;
 
     final isTarefaFab = _tabIndex == 4 && _juridicoSubTab == 'TAREFAS';
@@ -1159,6 +1162,16 @@ class _HomeScreenState extends State<HomeScreen> {
               );
             },
           ),
+          if (isAdmin)
+            IconButton(
+              tooltip: 'Painel Admin & LGPD',
+              icon: const Icon(Icons.admin_panel_settings_outlined),
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => AdminScreen(api: widget.api)),
+                );
+              },
+            ),
           IconButton(
             tooltip: 'Notificacoes',
             onPressed: () => abrirCentralNotificacoes(
@@ -1178,8 +1191,6 @@ class _HomeScreenState extends State<HomeScreen> {
             tooltip: 'Excluir minha conta',
             icon: const Icon(Icons.no_accounts_outlined),
             onPressed: () {
-              final grupos = (widget.session['grupos'] as List<dynamic>?) ?? const [];
-              final isAdmin = grupos.any((g) => '$g'.toLowerCase() == 'socio administrador');
               abrirDialogoExcluirMinhaConta(
                 context: context,
                 api: widget.api,

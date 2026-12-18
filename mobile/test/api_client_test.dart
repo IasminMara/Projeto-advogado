@@ -392,4 +392,58 @@ void main() {
     );
     expect(prt['id'], 'prt1');
   });
+
+  test('gerencia usuarios, grupos RBAC, auditoria LGPD e fechamento de folha RH', () async {
+    bool alterouAtivo = false;
+    final mockHttp = MockClient((req) async {
+      if (req.url.path == '/api/v1/usuarios' && req.method == 'GET') {
+        return http.Response(jsonEncode([{'id': 'u1', 'nome': 'Dra. Iasmin', 'email': 'iasmin@adv.com', 'ativo': true}]), 200);
+      }
+      if (req.url.path == '/api/v1/usuarios' && req.method == 'POST') {
+        return http.Response(jsonEncode({'id': 'u2', 'nome': 'Dr. Joao', 'ativo': true}), 201);
+      }
+      if (req.url.path == '/api/v1/usuarios/u2/ativo' && req.method == 'PATCH') {
+        alterouAtivo = true;
+        return http.Response(jsonEncode({'id': 'u2', 'ativo': false}), 200);
+      }
+      if (req.url.path == '/api/v1/permissoes') {
+        return http.Response(jsonEncode([{'id': 'p1', 'codigo': 'PROCESSO:LER'}]), 200);
+      }
+      if (req.url.path == '/api/v1/grupos' && req.method == 'POST') {
+        return http.Response(jsonEncode({'id': 'g1', 'nome': 'Estagiario'}), 201);
+      }
+      if (req.url.path == '/api/v1/auditoria') {
+        expect(req.url.queryParameters['entidade'], 'USUARIO');
+        return http.Response(jsonEncode([{'id': 'a1', 'acao': 'CRIAR', 'entidade': 'USUARIO', 'ipCriacao': '10.0.0.1'}]), 200);
+      }
+      if (req.url.path == '/api/v1/rh/folha/gerar-contas-pagar' && req.method == 'POST') {
+        return http.Response(jsonEncode({'competencia': '2026-12-01', 'contasGeradas': 2, 'valorTotalGerado': 15000.0}), 201);
+      }
+      return http.Response('[]', 200);
+    });
+
+    final api = ProjetoAdvogadoApiClient(
+      baseUrl: 'http://localhost:8080',
+      httpClient: mockHttp,
+      storage: MemoriaSessaoStorage(),
+    );
+    api.setToken('jwt-admin');
+
+    expect(await api.listarUsuarios(), hasLength(1));
+    final u2 = await api.criarUsuario(nome: 'Dr. Joao', email: 'joao@adv.com', senha: '123456', grupoIds: ['g1']);
+    expect(u2['id'], 'u2');
+    final desativado = await api.alterarAtivoUsuario('u2', false);
+    expect(alterouAtivo, isTrue);
+    expect(desativado['ativo'], isFalse);
+
+    expect(await api.listarPermissoes(), hasLength(1));
+    final g = await api.criarGrupo(nome: 'Estagiario', codigosPermissoes: ['PROCESSO:LER']);
+    expect(g['nome'], 'Estagiario');
+
+    final logs = await api.listarAuditoria(entidade: 'USUARIO');
+    expect(logs.first['ipCriacao'], '10.0.0.1');
+
+    final folha = await api.gerarFolhaContasPagar(competencia: '2026-12-01', dataVencimentoPadrao: '2026-12-05');
+    expect(folha['contasGeradas'], 2);
+  });
 }
