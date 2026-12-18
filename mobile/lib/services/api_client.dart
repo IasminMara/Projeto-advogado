@@ -256,10 +256,58 @@ class ProjetoAdvogadoApiClient {
     });
   }
 
-  Future<Map<String, dynamic>> gerarFolhaContasPagar(String competencia) async =>
-      _post('/api/v1/rh/folha/gerar-contas-pagar', {'competencia': competencia});
+  Future<Map<String, dynamic>> gerarFolhaContasPagar({
+    required String competencia,
+    String? dataVencimentoPadrao,
+  }) async {
+    return _post('/api/v1/rh/folha/gerar-contas-pagar', {
+      'competencia': competencia,
+      if (dataVencimentoPadrao != null && dataVencimentoPadrao.isNotEmpty)
+        'dataVencimentoPadrao': dataVencimentoPadrao,
+    });
+  }
 
-  Future<List<dynamic>> listarAuditoria() async => _getList('/api/v1/auditoria');
+  Future<List<dynamic>> listarAuditoria({String? entidade}) async {
+    final q = (entidade != null && entidade.trim().isNotEmpty)
+        ? '?entidade=${Uri.encodeQueryComponent(entidade.trim())}'
+        : '';
+    return _getList('/api/v1/auditoria$q');
+  }
+
+  // --- Administracao: Usuarios & Grupos RBAC ---
+  Future<List<dynamic>> listarUsuarios() async => _getList('/api/v1/usuarios');
+
+  Future<Map<String, dynamic>> criarUsuario({
+    required String nome,
+    required String email,
+    required String senha,
+    List<String> grupoIds = const [],
+  }) async {
+    return _post('/api/v1/usuarios', {
+      'nome': nome,
+      'email': email,
+      'senha': senha,
+      'grupoIds': grupoIds,
+    });
+  }
+
+  Future<Map<String, dynamic>> alterarAtivoUsuario(String id, bool ativo) async =>
+      _patch('/api/v1/usuarios/$id/ativo?ativo=$ativo');
+
+  Future<List<dynamic>> listarPermissoes() async => _getList('/api/v1/permissoes');
+
+  Future<Map<String, dynamic>> criarGrupo({
+    required String nome,
+    String? descricao,
+    required List<String> codigosPermissoes,
+  }) async {
+    return _post('/api/v1/grupos', {
+      'nome': nome,
+      if (descricao != null && descricao.isNotEmpty) 'descricao': descricao,
+      'ativo': true,
+      'codigosPermissoes': codigosPermissoes,
+    });
+  }
 
   // --- Clientes & Contatos ---
   Future<List<dynamic>> listarClientes() async => _getList('/api/v1/clientes');
