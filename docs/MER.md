@@ -1,6 +1,6 @@
 # MER v2 (Definitivo) — Modelo Entidade-Relacionamento (`Projeto Advogado`)
 
-Documentacao oficial da arquitetura de dados **Multi-Escritorio (SaaS)** em **MySQL 8.4**, **100% em Portugues**, com **35 tabelas** organizadas em 4 dominios.
+Documentacao oficial da arquitetura de dados **Multi-Escritorio (SaaS)** em **MySQL 8.4**, **100% em Portugues**, com **36 tabelas** organizadas em 4 dominios.
 
 ---
 
@@ -48,6 +48,7 @@ erDiagram
     USUARIOS ||--o{ USUARIO_PERMISSOES_EXCECAO : "excecao"
     PERMISSOES ||--o{ USUARIO_PERMISSOES_EXCECAO : "refere"
     USUARIOS ||--o{ SESSOES_ACESSO : "mantem_sessao"
+    USUARIOS ||--o{ TOKENS_RECUPERACAO_SENHA : "recupera_senha"
     USUARIOS ||--o{ REGISTROS_AUDITORIA : "executa"
     USUARIOS ||--o{ NOTIFICACOES : "recebe"
 
@@ -913,3 +914,4 @@ erDiagram
 | Novas tabelas (`V8 / #12`) | *(inexistentes)* | `sessoes_acesso`, `notificacoes`, `cliente_contatos`, `processo_documentos`, `processo_responsaveis`, `tarefas` |
 | Novas colunas (`V8 / #12`) | *(inexistentes)* | `contratos.fornecedor_id`, `clientes.rg_ie`, `clientes.observacoes`, `processo_partes.advogado_nome/oab`, `contas_a_pagar/receber.forma_pagamento` e `chave_comprovante` |
 | **Portal do Cliente (`V9 / #23-#25`)** | *(somente usuarios da equipe)* | **`usuarios.cliente_id` (FK -> `clientes`), `processo_documentos.visivel_cliente`, permissao `PORTAL_CLIENTE:LER` e grupo `Cliente Portal`** |
+| **Recuperacao de Senha (`V10 / #37`)** | *(inexistente)* | **Nova tabela `tokens_recuperacao_senha` (36a tabela — hash SHA-256, TTL 30 min, 9 colunas auditoria/IP)** |
